@@ -16,7 +16,7 @@ register();
 function MyApp({ Component, pageProps }) {
   const { locale, pathname } = useRouter();
   const isAdmin = pathname.startsWith('/admin');
-  const tracking = useTracking();
+  const tracking = useTracking({ enabled: !pathname.startsWith('/roulette') });
 
   useEffect(() => {
     if (locale && i18n.language !== locale) {

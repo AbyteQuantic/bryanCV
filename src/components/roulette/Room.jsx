@@ -1,0 +1,127 @@
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import AdminBar from './AdminBar';
+import JoinWizard from './JoinWizard';
+import Lobby from './Lobby';
+import { Podium, RankingList } from './Ranking';
+import Stage from './Stage';
+import { Button, ConfirmButton } from './ui';
+import { copyText } from './share';
+import { useReveal } from './useReveal';
+import s from './roulette.module.scss';
+
+const TABS = [
+  ['stage', 'Turno'],
+  ['ranking', 'Posiciones'],
+  ['room', 'Sala'],
+];
+
+function Tabs({ tab, onChange }) {
+  return (
+    <nav className={s.tabs} aria-label="Secciones">
+      {TABS.map(([id, label]) => (
+        <button key={id} type="button" aria-current={tab === id ? 'page' : undefined} onClick={() => onChange(id)}>
+          {label}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+function RoomTab({ room, act, links, notify, onJoin }) {
+  const copyPlace = async () =>
+    notify((await copyText(links().place)) ? 'Link copiado. Ábrelo en el otro navegador' : 'Este navegador no dejó copiar el link');
+  const pending = new Set(room.pending);
+  return (
+    <div className={s.lobby}>
+      <h1>{room.name}</h1>
+      <p>
+        Código <strong className={s.code}>{room.code}</strong>, ronda {room.round}, canciones {room.roundMode === 'global' ? 'de todos' : 'de cada quien'}
+      </p>
+      {!room.me && room.players.length < room.capacity && <Button variant="accent" onClick={onJoin}>Inscribirme a cantar</Button>}
+      <ul className={s.people}>
+        {room.players.map((player) => (
+          <li key={player.id}>
+            <span aria-hidden="true">{player.avatar}</span> {player.name}
+            <small>{pending.has(player.id) ? 'Le falta cantar' : ''}</small>
+          </li>
+        ))}
+      </ul>
+      {room.me && (
+        <div className={s.sheetStack}>
+          <Button variant="quiet" onClick={copyPlace}>Pasar mi lugar a otro celular</Button>
+          <ConfirmButton question="¿Salir y perder tu puntaje?" onConfirm={() => act('leave')}>Salir de la sala</ConfirmButton>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function Room({ status, room, act, links, notify, offset }) {
+  const [joining, setJoining] = useState(false);
+  const [watching, setWatching] = useState(false);
+  const [tab, setTab] = useState('stage');
+  const step = useReveal(room, offset);
+  const turnId = room?.turn?.id;
+
+  useEffect(() => {
+    if (turnId) setTab('stage');
+  }, [turnId]);
+
+  if (status === 'missing') {
+    return (
+      <div className={s.center}>
+        <h1>Esta sala ya no existe</h1>
+        <p>Las salas se borran a los 7 días sin uso. Revisa el código o crea otra.</p>
+        <Link className={`${s.button} ${s.primary}`} href="/roulette">Ir al inicio</Link>
+      </div>
+    );
+  }
+  if (!room) {
+    return (
+      <div className={s.center}>
+        <span className={s.loader} aria-hidden="true" />
+        <p>{status === 'offline' ? 'Sin conexión. Reintentando…' : 'Abriendo la sala…'}</p>
+      </div>
+    );
+  }
+
+  const full = room.players.length >= room.capacity;
+  const invited = !room.me && !room.isAdmin && !watching && !full;
+  if (joining || invited) {
+    return (
+      <JoinWizard
+        room={room}
+        act={act}
+        onDone={() => setJoining(false)}
+        onCancel={() => {
+          setJoining(false);
+          setWatching(true);
+        }}
+      />
+    );
+  }
+
+  const revealing = Boolean(room.turn) && step !== 'done';
+  const join = () => setJoining(true);
+
+  return (
+    <>
+      {status === 'offline' && <p className={s.offline}>Sin conexión. Reintentando…</p>}
+      <div className={s.screen} data-admin={room.isAdmin || undefined}>
+        {room.phase === 'playing' && <Tabs tab={tab} onChange={setTab} />}
+        {room.phase === 'lobby' && <Lobby room={room} links={links} notify={notify} onJoin={join} />}
+        {room.phase === 'finished' && <Podium room={room} />}
+        {room.phase === 'playing' && tab === 'stage' && <Stage room={room} act={act} step={step} offset={offset} />}
+        {room.phase === 'playing' && tab === 'ranking' && (
+          <div className={s.finale}>
+            <h1>Así van</h1>
+            <RankingList room={room} />
+          </div>
+        )}
+        {room.phase === 'playing' && tab === 'room' && <RoomTab room={room} act={act} links={links} notify={notify} onJoin={join} />}
+      </div>
+      {room.isAdmin && <AdminBar room={room} act={act} links={links} notify={notify} revealing={revealing} />}
+    </>
+  );
+}

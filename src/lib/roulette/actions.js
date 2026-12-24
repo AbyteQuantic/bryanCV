@@ -1,0 +1,66 @@
+import * as game from './game.js';
+import { cleanPicks, cleanProfile, cleanSettings, cleanStars } from './validation.js';
+
+const { GameError } = game;
+
+const ACTIONS = {
+  join: {
+    who: 'anyone',
+    run: (room, payload, { newPlayer }) =>
+      game.joinRoom(room, { ...newPlayer, ...cleanProfile(payload), ...cleanPicks(payload) }),
+  },
+  updatePicks: {
+    who: 'player',
+    run: (room, payload, { playerId }) => game.updatePicks(room, playerId, cleanPicks(payload)),
+  },
+  leave: { who: 'player', run: (room, _, { playerId }) => game.removePlayer(room, playerId) },
+  vote: {
+    who: 'player',
+    run: (room, { turnId, stars }, { playerId }) =>
+      game.vote(room, { turnId, playerId, stars: cleanStars(stars) }),
+  },
+  wildcard: {
+    who: 'player',
+    run: (room, { turnId }, { playerId, random }) =>
+      game.changeSong(room, { turnId, random, byPlayerId: playerId }),
+  },
+  doneSinging: {
+    who: 'player',
+    run: (room, { turnId }, { playerId, now }) =>
+      game.finishSinging(room, { turnId, now, byPlayerId: playerId }),
+  },
+
+  settings: { who: 'admin', run: (room, payload) => game.updateSettings(room, cleanSettings(payload)) },
+  start: { who: 'admin', run: (room) => game.startGame(room) },
+  spin: {
+    who: 'admin',
+    run: (room, { previousTurnId }, { turnId, now, random }) =>
+      game.spin(room, { previousTurnId, turnId, now, random }),
+  },
+  changeSong: {
+    who: 'admin',
+    run: (room, { turnId }, { random }) => game.changeSong(room, { turnId, random }),
+  },
+  skip: { who: 'admin', run: (room, { turnId }) => game.skipTurn(room, { turnId }) },
+  finishSinging: {
+    who: 'admin',
+    run: (room, { turnId }, { now }) => game.finishSinging(room, { turnId, now }),
+  },
+  closeVoting: { who: 'admin', run: (room, { turnId }) => game.closeVoting(room, { turnId }) },
+  nextRound: { who: 'admin', run: (room) => game.nextRound(room) },
+  finish: { who: 'admin', run: (room) => game.finishGame(room) },
+  resume: { who: 'admin', run: (room) => game.resumeGame(room) },
+  remove: { who: 'admin', run: (room, { playerId }) => game.removePlayer(room, playerId) },
+  restart: { who: 'admin', run: (room) => game.restartMatch(room) },
+  clear: { who: 'admin', run: (room) => game.clearRoom(room) },
+};
+
+export function applyAction(room, { action, payload, playerId, isAdmin, context }) {
+  const definition = typeof action === 'string' && Object.hasOwn(ACTIONS, action) ? ACTIONS[action] : null;
+  if (!definition) throw new GameError('Acción desconocida', 400);
+  if (definition.who === 'admin' && !isAdmin) throw new GameError('Solo el administrador puede hacer esto', 403);
+  if (definition.who === 'player' && !playerId) throw new GameError('Ya no estás inscrito en esta sala', 403);
+  if (action === 'join' && playerId) throw new GameError('Ya estás inscrito en esta sala');
+
+  return definition.run(game.settle(room, context.now), payload ?? {}, { ...context, playerId });
+}

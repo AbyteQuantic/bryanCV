@@ -1,0 +1,80 @@
+import { AnimatePresence, motion } from 'framer-motion';
+import { Copy, Pencil } from 'lucide-react';
+import { Button } from './ui';
+import { copyText, whatsappUrl } from './share';
+import s from './roulette.module.scss';
+
+export function ShareButtons({ room, links, notify }) {
+  const copy = async () => {
+    const link = links().join;
+    notify((await copyText(link)) ? 'Link copiado' : `Copia este link: ${link}`);
+  };
+  return (
+    <div className={s.share}>
+      <a className={`${s.button} ${s.whatsapp}`} href={whatsappUrl(room, links().join)} target="_blank" rel="noopener noreferrer">
+        <i className="fab fa-whatsapp" aria-hidden="true" /> Invitar por WhatsApp
+      </a>
+      <button type="button" className={s.iconButton} onClick={copy} aria-label="Copiar el link">
+        <Copy />
+      </button>
+    </div>
+  );
+}
+
+export default function Lobby({ room, links, notify, onJoin }) {
+  const empty = Math.max(0, room.capacity - room.players.length);
+  const full = empty === 0;
+
+  return (
+    <div className={s.lobby}>
+      <h1>{room.name}</h1>
+      <p>
+        Código <strong className={s.code}>{room.code}</strong>
+      </p>
+
+      <ShareButtons room={room} links={links} notify={notify} />
+
+      {!room.me && !full && <Button variant="accent" onClick={onJoin}>Inscribirme a cantar</Button>}
+      {!room.me && full && <p className={s.note}>La sala está llena. Puedes mirar la partida desde aquí.</p>}
+
+      <h2>
+        {room.players.length} de {room.capacity} inscritos
+      </h2>
+      <ul className={s.seats}>
+        <AnimatePresence>
+          {room.players.map((player) => (
+            <motion.li key={player.id} layout initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={{ type: 'spring', damping: 14, stiffness: 260 }}>
+              <span className={s.avatar} aria-hidden="true">{player.avatar}</span>
+              <strong>{player.name}</strong>
+              <small>{player.genres.join(', ')}</small>
+            </motion.li>
+          ))}
+        </AnimatePresence>
+        {Array.from({ length: Math.min(empty, 12) }, (_, i) => (
+          <li key={`empty-${i}`} className={s.emptySeat} aria-hidden="true">
+            <span className={s.avatar} />
+          </li>
+        ))}
+      </ul>
+
+      {room.me && (
+        <section className={s.mine}>
+          <header>
+            <h2>Tus canciones</h2>
+            <button type="button" onClick={onJoin}>
+              <Pencil size={16} /> Cambiar
+            </button>
+          </header>
+          <ul>
+            {room.me.songs.map((song) => (
+              <li key={song.id}>
+                <strong>{song.title}</strong> {song.artist}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {!room.isAdmin && <p className={s.note}>Quien organiza da la salida. No cierres esta página.</p>}
+    </div>
+  );
+}
