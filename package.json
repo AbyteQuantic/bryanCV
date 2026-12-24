@@ -10,7 +10,8 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "check": "npm run lint && prettier --check .",
-    "fix": "npm run lint:fix && npm run format"
+    "fix": "npm run lint:fix && npm run format",
+    "test": "node --test tests/roulette/*.test.mjs"
   },
   "dependencies": {
     "@upstash/redis": "^1.37.0",

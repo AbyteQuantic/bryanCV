@@ -54,12 +54,12 @@ function sendBeaconEvent(event, data = {}) {
 }
 
 /* ── Hook ── */
-export function useTracking() {
+export function useTracking({ enabled = true } = {}) {
   const tracked = useRef(false);
 
   /* Page view on mount (once per session) */
   useEffect(() => {
-    if (tracked.current) return;
+    if (!enabled || tracked.current) return;
     tracked.current = true;
 
     getSessionStart();
@@ -76,7 +76,7 @@ export function useTracking() {
 
     window.addEventListener('beforeunload', handleUnload);
     return () => window.removeEventListener('beforeunload', handleUnload);
-  }, []);
+  }, [enabled]);
 
   const trackSection = useCallback((section) => {
     sendEvent('page_view', { section });
