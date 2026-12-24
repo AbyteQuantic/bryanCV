@@ -2,6 +2,7 @@ export const LIMITS = {
   minPlayers: 2,
   maxPlayers: 30,
   picks: 3,
+  maxSongs: 9,
   ratingMs: 45_000,
 };
 

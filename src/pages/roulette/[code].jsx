@@ -7,7 +7,7 @@ export default function RoomPage({ code }) {
   return (
     <Shell
       title="Te invitaron a un karaoke"
-      description="Escoge tus 3 canciones y deja que la ruleta decida cuándo te toca."
+      description="Escoge tus canciones y deja que la ruleta decida cuándo te toca."
       toast={toast}
     >
       <Room {...room} />

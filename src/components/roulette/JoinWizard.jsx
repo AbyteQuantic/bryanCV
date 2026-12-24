@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft } from 'lucide-react';
+import { LIMITS } from '@library/roulette/game';
 import { AVATARS } from '@library/roulette/validation';
 import PickStep from './PickStep';
 import { Button } from './ui';
@@ -18,7 +19,7 @@ const customSong = (id, title) => ({ id, title, artist: '', art: null });
 
 const firstUnfinished = (draft) => {
   if (!draft.name.trim()) return 0;
-  const index = STEPS.findIndex((id, i) => i > 0 && draft[id].length < 3);
+  const index = STEPS.findIndex((id, i) => i > 0 && draft[id].length < LIMITS.picks);
   return index === -1 ? STEPS.length - 1 : index;
 };
 
@@ -64,7 +65,7 @@ export default function JoinWizard({ room, act, onDone, onCancel }) {
   const songIdeas = useCallback((signal) => suggestSongs(artists, signal), [artists]);
 
   const current = STEPS[step];
-  const ready = current === 'name' ? draft.name.trim().length > 0 : draft[current].length === 3;
+  const ready = current === 'name' ? draft.name.trim().length > 0 : draft[current].length >= LIMITS.picks;
   const firstStep = editing ? 1 : 0;
   const isLast = step === STEPS.length - 1;
 
@@ -86,10 +87,10 @@ export default function JoinWizard({ room, act, onDone, onCancel }) {
     name: ['¿Quién canta?', `Te estás inscribiendo en ${room.name}.`],
     genres: ['Tus 3 géneros', 'Con ellos te sugerimos bandas.'],
     artists: ['Tus 3 bandas o cantantes', 'Con ellos te sugerimos canciones.'],
-    songs: ['Tus 3 canciones', 'Estas entran a la ruleta. Escoge las que te atrevas a cantar.'],
+    songs: ['Tus canciones', `Escoge de ${LIMITS.picks} a ${LIMITS.maxSongs}. Estas entran a la ruleta.`],
   };
 
-  const left = 3 - (draft[current]?.length ?? 0);
+  const left = LIMITS.picks - (draft[current]?.length ?? 0);
   const nextLabel = () => {
     if (busy) return 'Guardando';
     if (current !== 'name' && left > 0) return left === 1 ? 'Falta 1' : `Faltan ${left}`;
@@ -136,13 +137,13 @@ export default function JoinWizard({ room, act, onDone, onCancel }) {
             </>
           )}
           {current === 'genres' && (
-            <PickStep picked={draft.genres} onChange={(list) => change({ genres: list })} search={searchGenres} suggest={suggestGenres} placeholder="Busca un género" suggestTitle="Los que más suenan" />
+            <PickStep min={LIMITS.picks} picked={draft.genres} onChange={(list) => change({ genres: list })} search={searchGenres} suggest={suggestGenres} placeholder="Busca un género" suggestTitle="Los que más suenan" />
           )}
           {current === 'artists' && (
-            <PickStep picked={draft.artists} onChange={(list) => change({ artists: list })} search={findArtists} suggest={artistIdeas} placeholder="Busca una banda o cantante" suggestTitle="Por tus géneros" makeCustom={customArtist} />
+            <PickStep min={LIMITS.picks} picked={draft.artists} onChange={(list) => change({ artists: list })} search={findArtists} suggest={artistIdeas} placeholder="Busca una banda o cantante" suggestTitle="Por tus géneros" makeCustom={customArtist} />
           )}
           {current === 'songs' && (
-            <PickStep picked={draft.songs} onChange={(list) => change({ songs: list })} search={findSongs} suggest={songIdeas} placeholder="Busca una canción" suggestTitle="De tus bandas" makeCustom={customSong} />
+            <PickStep min={LIMITS.picks} max={LIMITS.maxSongs} picked={draft.songs} onChange={(list) => change({ songs: list })} search={findSongs} suggest={songIdeas} placeholder="Busca una canción" suggestTitle="De tus bandas" makeCustom={customSong} />
           )}
         </motion.div>
       </AnimatePresence>
