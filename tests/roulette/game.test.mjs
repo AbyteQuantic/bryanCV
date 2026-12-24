@@ -86,6 +86,9 @@ test('the switch waits for the next round once somebody sang', () => {
   const midRound = g.updateSettings(rate(spin(lobby), 3), { mode: 'global' });
   assert.equal(midRound.roundMode, 'personal');
   assert.equal(g.nextRound(playRound(midRound)).roundMode, 'global');
+  const spun = spin(lobby);
+  const skipped = g.skipTurn(spun, { turnId: spun.turn.id });
+  assert.equal(g.updateSettings(skipped, { mode: 'global' }).roundMode, 'personal');
 });
 
 test('a double tap cannot spin twice', () => {

@@ -1,5 +1,7 @@
 import { GameError } from './game.js';
 
+export const ipOf = (req) => String(req.headers['x-real-ip'] || req.socket.remoteAddress || 'unknown');
+
 export const withErrors = (handler) => async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   try {

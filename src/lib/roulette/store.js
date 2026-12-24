@@ -7,10 +7,11 @@ const TTL_SECONDS = 7 * 24 * 60 * 60;
 const CACHE_MS = 900;
 const MISSING_MS = 5000;
 const CACHE_ENTRIES = 200;
-const MAX_ATTEMPTS = 12;
+const MAX_ATTEMPTS = 20;
 const CODE_LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const CODE_LENGTH = 6;
 const ROOMS_PER_HOUR = 20;
+const MISSES_PER_TEN_MINUTES = 40;
 
 const COMPARE_AND_SET = `
 local current = redis.call('GET', KEYS[1])
@@ -88,8 +89,32 @@ export async function mutateRoom(code, change) {
   throw new GameError('Hay muchas personas tocando a la vez. Intenta de nuevo', 503);
 }
 
-export async function limitRoomCreation(ip) {
-  const key = `roulette:limit:${hashToken(ip).slice(0, 24)}`;
-  const [count] = await redisOrFail().pipeline().incr(key).expire(key, 3600, 'NX').exec();
-  if (count > ROOMS_PER_HOUR) throw new GameError('Creaste muchas salas seguidas. Espera una hora', 429);
+export async function deleteRoom(code) {
+  await redisOrFail().del(KEY(code));
+  store(code, null);
 }
+
+const limitKey = (name) => `roulette:limit:${hashToken(name).slice(0, 24)}`;
+
+async function countHit(name, seconds) {
+  const key = limitKey(name);
+  const [count] = await redisOrFail().pipeline().incr(key).expire(key, seconds, 'NX').exec();
+  return count;
+}
+
+export async function limitRoomCreation(ip) {
+  if ((await countHit(ip, 3600)) > ROOMS_PER_HOUR) {
+    throw new GameError('Creaste muchas salas seguidas. Espera una hora', 429);
+  }
+}
+
+export async function requireWordAttempts(ip, code) {
+  const misses = Number(await redisOrFail().get(limitKey(`${ip}:${code}`)));
+  if (misses >= MISSES_PER_TEN_MINUTES) {
+    throw new GameError('Demasiados intentos. Espera 10 minutos', 429);
+  }
+}
+
+export const countWordMiss = (ip, code) => countHit(`${ip}:${code}`, 600);
+
+export const passFor = (room) => hashToken(`${room.adminHash}:${room.word}`);

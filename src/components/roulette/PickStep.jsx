@@ -15,6 +15,7 @@ export default function PickStep({ picked, onChange, search, suggest, placeholde
   const [term, setTerm] = useState('');
   const [found, setFound] = useState({ state: 'idle', items: [] });
   const [ideas, setIdeas] = useState([]);
+  const [ideasState, setIdeasState] = useState('loading');
   const [retry, setRetry] = useState(0);
   const input = useRef(null);
   const query = term.trim();
@@ -22,8 +23,12 @@ export default function PickStep({ picked, onChange, search, suggest, placeholde
   useEffect(() => {
     const controller = new AbortController();
     suggest(controller.signal)
-      .then((items) => !controller.signal.aborted && setIdeas(items))
-      .catch(() => {});
+      .then((items) => {
+        if (controller.signal.aborted) return;
+        setIdeas(items);
+        setIdeasState('ready');
+      })
+      .catch(() => !controller.signal.aborted && setIdeasState('failed'));
     return () => controller.abort();
   }, [suggest]);
 
@@ -97,6 +102,9 @@ export default function PickStep({ picked, onChange, search, suggest, placeholde
       </label>
 
       {!searching && items.length > 0 && <h3 className={s.ideasTitle}>{suggestTitle}</h3>}
+      {!searching && ideasState === 'loading' && !items.length && <p className={s.note}>Buscando sugerencias…</p>}
+      {!searching && ideasState === 'failed' && <p className={s.note}>No llegaron las sugerencias. Busca por nombre.</p>}
+      {!searching && ideasState === 'ready' && !items.length && <p className={s.note}>No hay sugerencias. Busca por nombre.</p>}
       {searching && found.state === 'loading' && !items.length && <p className={s.note}>Buscando…</p>}
       {searching && found.state === 'ready' && !items.length && <p className={s.note}>No aparece “{query}” en el catálogo.</p>}
       {searching && found.state === 'failed' && (

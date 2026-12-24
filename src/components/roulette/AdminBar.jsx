@@ -1,8 +1,11 @@
-import { useState } from 'react';
-import { Settings2, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/router';
+import { Settings2, Shuffle, X } from 'lucide-react';
 import { ShareButtons } from './Lobby';
 import { Button, ConfirmButton, Sheet, Stepper } from './ui';
+import { plainWord } from '@library/roulette/validation';
 import { copyText } from './share';
+import { randomWord } from './words';
 import s from './roulette.module.scss';
 
 function nextMove(room) {
@@ -12,6 +15,8 @@ function nextMove(room) {
       ? { label: 'Faltan inscritos para empezar', disabled: true }
       : { label: `Empezar con ${players.length}`, action: 'start' };
   }
+  const tooFew = !pending.length && players.length < 2 && (!turn || turn.status === 'closed');
+  if (tooFew) return { label: 'Faltan inscritos para otra ronda', disabled: true };
   if (phase === 'finished') {
     return { label: 'Seguir jugando', action: pending.length ? 'resume' : 'nextRound' };
   }
@@ -40,7 +45,34 @@ function ModeSwitch({ room, act }) {
   );
 }
 
+function WordForm({ room, act, notify }) {
+  const [word, setWord] = useState(room.word ?? '');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => setWord(room.word ?? ''), [room.word]);
+
+  const save = async (event) => {
+    event.preventDefault();
+    setBusy(true);
+    if (await act('settings', { word })) notify('Palabra cambiada. Los inscritos siguen adentro');
+    setBusy(false);
+  };
+
+  return (
+    <form className={s.wordForm} onSubmit={save}>
+      <label htmlFor="room-word">Palabra para entrar</label>
+      <div>
+        <input id="room-word" value={word} onChange={(e) => setWord(e.target.value)} maxLength={20} autoComplete="off" autoCapitalize="none" spellCheck={false} />
+        <button type="button" className={s.iconButton} onClick={() => setWord(randomWord())} aria-label="Proponer otra palabra">
+          <Shuffle />
+        </button>
+      </div>
+      {plainWord(word) !== room.word && <Button type="submit" busy={busy}>Guardar palabra</Button>}
+    </form>
+  );
+}
+
 export default function AdminBar({ room, act, links, notify, revealing }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const move = nextMove(room);
@@ -55,6 +87,10 @@ export default function AdminBar({ room, act, links, notify, revealing }) {
     return done;
   };
   const runAndClose = async (action, payload) => (await run(action, payload)) && setOpen(false);
+
+  const destroy = async () => {
+    if (await run('destroy')) router.push('/roulette');
+  };
 
   const copyAdminLink = async () => {
     const copied = await copyText(links().admin);
@@ -77,6 +113,7 @@ export default function AdminBar({ room, act, links, notify, revealing }) {
 
       <Sheet open={open} onClose={() => setOpen(false)} title="Administrar la sala">
         <ModeSwitch room={room} act={act} />
+        <WordForm room={room} act={act} notify={notify} />
 
         {singing && (
           <div className={s.sheetRow}>
@@ -118,6 +155,7 @@ export default function AdminBar({ room, act, links, notify, revealing }) {
             <ConfirmButton question="¿Borrar turnos y puntajes?" onConfirm={() => runAndClose('restart')}>Otra partida, misma gente</ConfirmButton>
           )}
           <ConfirmButton question="¿Borrar también a los inscritos?" onConfirm={() => runAndClose('clear')}>Vaciar la sala</ConfirmButton>
+          <ConfirmButton question="¿Eliminar la sala para siempre?" onConfirm={destroy}>Eliminar sala y crear otra</ConfirmButton>
         </div>
       </Sheet>
     </>

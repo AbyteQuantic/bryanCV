@@ -36,6 +36,7 @@ export const popularGenres = [
 async function mix(type, ids, signal, max) {
   const settled = await Promise.allSettled(ids.map((id) => searchMusic(type, id, signal)));
   const lists = settled.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []));
+  if (ids.length && !lists.length) throw new Error('No suggestions could be loaded');
   const longest = Math.max(0, ...lists.map((list) => list.length));
   const mixed = Array.from({ length: longest }, (_, i) => lists.flatMap((list) => list[i] ?? [])).flat();
   return [...new Map(mixed.map((item) => [item.id, item])).values()].slice(0, max);

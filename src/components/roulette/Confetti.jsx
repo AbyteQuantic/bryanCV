@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import s from './roulette.module.scss';
 
 const COLORS = ['#ffc928', '#ff5436', '#ff9cc2', '#25c2a0', '#fff3dc'];
@@ -49,5 +50,5 @@ export default function Confetti({ pieces = 110 }) {
     return () => cancelAnimationFrame(frame);
   }, [pieces]);
 
-  return <canvas ref={ref} className={s.confetti} aria-hidden="true" />;
+  return createPortal(<canvas ref={ref} className={s.confetti} aria-hidden="true" />, document.body);
 }

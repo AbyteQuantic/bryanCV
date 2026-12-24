@@ -33,6 +33,11 @@ export default function Lobby({ room, links, notify, onJoin }) {
       </p>
 
       <ShareButtons room={room} links={links} notify={notify} />
+      {room.isAdmin && (
+        <p className={s.wordNote}>
+          Palabra para entrar: <strong>{room.word || 'define una en las opciones'}</strong>
+        </p>
+      )}
 
       {!room.me && !full && <Button variant="accent" onClick={onJoin}>Inscribirme a cantar</Button>}
       {!room.me && full && <p className={s.note}>La sala está llena. Puedes mirar la partida desde aquí.</p>}

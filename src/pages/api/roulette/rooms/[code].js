@@ -1,22 +1,50 @@
 import { applyAction } from '@library/roulette/actions';
-import { publicView, settle } from '@library/roulette/game';
-import { withErrors } from '@library/roulette/respond';
+import { GameError, lockedView, publicView, settle } from '@library/roulette/game';
+import { ipOf, withErrors } from '@library/roulette/respond';
 import {
-  hashToken, isRoomCode, matchesToken, mutateRoom, newId, newToken, readRoom, secureRandom,
+  countWordMiss, deleteRoom, hashToken, isRoomCode, matchesToken, mutateRoom, newId, newToken, passFor, readRoom,
+  requireWordAttempts, secureRandom,
 } from '@library/roulette/store';
+import { plainWord } from '@library/roulette/validation';
 
-const identify = (room, headers) => ({
-  isAdmin: matchesToken(headers['x-admin-token'], room.adminHash),
-  playerId: room.players.find((player) => matchesToken(headers['x-player-token'], player.tokenHash))?.id ?? null,
-});
+function identify(room, headers) {
+  const isAdmin = matchesToken(headers['x-admin-token'], room.adminHash);
+  const playerId =
+    room.players.find((player) => matchesToken(headers['x-player-token'], player.tokenHash))?.id ?? null;
+  const hasPass = matchesToken(headers['x-room-pass'], hashToken(passFor(room)));
+  return { isAdmin, playerId, canEnter: isAdmin || Boolean(playerId) || hasPass };
+}
 
 function answer(room, headers) {
   const now = Date.now();
   const current = settle(room, now);
   const identity = identify(room, headers);
-  const isTimedOut = current !== room;
-  const rev = [room.v, Number(isTimedOut), identity.playerId ?? '', Number(identity.isAdmin)].join('.');
-  return { rev, now, room: publicView(current, identity) };
+  const flags = [current !== room, identity.isAdmin, identity.canEnter].map(Number).join('');
+  return {
+    rev: [room.v, flags, identity.playerId ?? ''].join('.'),
+    now,
+    room: identity.canEnter ? publicView(current, identity) : lockedView(current),
+  };
+}
+
+async function unlock(req, code, word) {
+  await requireWordAttempts(ipOf(req), code);
+  const room = await readRoom(code, { fresh: true });
+  if (!room.word || plainWord(word) !== room.word) {
+    await countWordMiss(ipOf(req), code);
+    throw new GameError('Esa no es la palabra. Pregúntale a quien organiza', 403);
+  }
+  const pass = passFor(room);
+  return { ...answer(room, { ...req.headers, 'x-room-pass': pass }), pass };
+}
+
+async function destroy(req, code) {
+  const room = await readRoom(code, { fresh: true });
+  if (!identify(room, req.headers).isAdmin) {
+    throw new GameError('Solo el administrador puede hacer esto', 403);
+  }
+  await deleteRoom(code);
+  return { deleted: true };
 }
 
 export default withErrors(async (req, res) => {
@@ -30,6 +58,10 @@ export default withErrors(async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Método no permitido' });
 
   const { action, payload } = req.body ?? {};
+  if (action === 'unlock') return res.status(200).json(await unlock(req, code, payload?.word));
+
+  if (action === 'destroy') return res.status(200).json(await destroy(req, code));
+
   const playerToken = newToken();
   const context = {
     now: Date.now(),

@@ -11,7 +11,10 @@ El motor está en `src/lib/roulette/game.js`; sus pruebas y las de permisos, en 
    sugieren bandas y las bandas sugieren canciones; en el sorteo solo entran las canciones.
 3. La inscripción cuenta cuando está completa. Solo entonces ocupa cupo, entra a los turnos y vota.
 4. El administrador también puede inscribirse; ocupa un cupo.
-5. Hay un link de administrador, distinto al de participantes, para recuperar el control desde otro
+5. Para entrar o mirar hace falta la palabra de la reunión. El administrador la define al crear la sala y
+   la cambia cuando quiera: los inscritos siguen adentro, y los demás necesitan la nueva. No importan
+   mayúsculas ni tildes, y el mensaje de WhatsApp no la incluye.
+   Hay un link de administrador, distinto al de participantes, para recuperar el control desde otro
    celular. Cada participante tiene también un link propio para recuperar su lugar.
 6. Se inicia con 2 inscritos o más, aunque el cupo no esté lleno.
 
@@ -26,7 +29,8 @@ El motor está en `src/lib/roulette/game.js`; sus pruebas y las de permisos, en 
 
 ## Canción
 
-12. El switch se aplica a la ronda completa. Si se mueve con la ronda empezada, vale desde la siguiente.
+12. El switch se aplica a la ronda completa. Si se mueve con la ronda empezada, vale desde la siguiente
+    (saltar a alguien ya cuenta como ronda empezada).
     - Por persona: sale una de las 3 canciones de quien canta.
     - Global: sale una de las que escogieron entre todos. Una canción repetida entre varios cuenta una vez.
 13. Sale siempre una de las menos cantadas de la bolsa: por esa persona en modo personal, por cualquiera
@@ -52,10 +56,11 @@ El motor está en `src/lib/roulette/game.js`; sus pruebas y las de permisos, en 
 ## Administración
 
 22. Sacar a alguien libera su cupo, lo retira de la tabla y de los turnos, y quita sus canciones de la
-    bolsa. Los votos que dio en turnos cerrados se conservan. Si estaba cantando, el turno se anula.
+    bolsa. Los votos que ya dio se conservan. Si estaba cantando, el turno se anula.
 23. "Otra partida" borra turnos y puntajes y conserva inscritos y canciones. "Vaciar sala" borra también
     a los inscritos. El link no cambia en ningún caso.
-24. La sala se borra a los 7 días sin actividad.
+24. El administrador puede eliminar la sala: el link deja de servir para todos. En el inicio ve las salas que
+    creó desde ese celular, para volver a ellas o eliminarlas. Sin actividad, se borran solas a los 7 días.
 
 ## Notas técnicas
 
@@ -63,6 +68,8 @@ El motor está en `src/lib/roulette/game.js`; sus pruebas y las de permisos, en 
   vuelve a leer y se repite. Por eso las funciones de `game.js` son puras.
 - La versión que compara cada celular incluye su identidad: así una consulta que salió antes de
   inscribirse no deja la pantalla sin el inscrito.
+- Quien acierta la palabra recibe un pase que deja de servir al cambiarla. Se permiten 40 fallos cada
+  10 minutos por conexión y sala; acertar no gasta intentos, porque en la reunión todos comparten el mismo wifi.
 - El cierre a los 45 segundos se calcula al leer, sin tarea programada.
 - El link de administrador y el de "pasar mi lugar" llevan la clave después de `#`, que el navegador no
   envía al servidor.

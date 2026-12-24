@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import AdminBar from './AdminBar';
 import JoinWizard from './JoinWizard';
 import Lobby from './Lobby';
 import { Podium, RankingList } from './Ranking';
 import Stage from './Stage';
+import WordGate from './WordGate';
 import { Button, ConfirmButton } from './ui';
 import { copyText } from './share';
 import { useReveal } from './useReveal';
@@ -58,7 +59,7 @@ function RoomTab({ room, act, links, notify, onJoin }) {
 }
 
 export default function Room({ status, room, act, links, notify, offset }) {
-  const [joining, setJoining] = useState(false);
+  const [joining, setJoining] = useState(null);
   const [watching, setWatching] = useState(false);
   const [tab, setTab] = useState('stage');
   const step = useReveal(room, offset);
@@ -68,11 +69,33 @@ export default function Room({ status, room, act, links, notify, offset }) {
     if (turnId) setTab('stage');
   }, [turnId]);
 
+  const phase = room?.phase;
+  const isLoaded = Boolean(room);
+  const isLocked = Boolean(room?.locked);
+  const myId = room?.me?.id ?? null;
+  const lastId = useRef(null);
+
+  useEffect(() => {
+    if (!isLoaded) return;
+    if (lastId.current && !myId) notify('Ya no estás en la lista. Tus canciones siguen aquí si quieres volver');
+    lastId.current = myId;
+  }, [isLoaded, myId, notify]);
+
+  useEffect(() => {
+    if (joining !== 'edit' || !phase || phase === 'lobby') return;
+    setJoining(null);
+    notify('La partida empezó. Juegas con las canciones que ya tenías');
+  }, [joining, phase, notify]);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [phase, tab, turnId]);
+
   if (status === 'missing') {
     return (
       <div className={s.center}>
         <h1>Esta sala ya no existe</h1>
-        <p>Las salas se borran a los 7 días sin uso. Revisa el código o crea otra.</p>
+        <p>Quien organiza la eliminó o pasaron 7 días sin uso. Revisa el código o crea otra.</p>
         <Link className={`${s.button} ${s.primary}`} href="/roulette">Ir al inicio</Link>
       </div>
     );
@@ -86,6 +109,8 @@ export default function Room({ status, room, act, links, notify, offset }) {
     );
   }
 
+  if (isLocked) return <WordGate room={room} act={act} />;
+
   const full = room.players.length >= room.capacity;
   const invited = !room.me && !room.isAdmin && !watching && !full;
   if (joining || invited) {
@@ -93,9 +118,9 @@ export default function Room({ status, room, act, links, notify, offset }) {
       <JoinWizard
         room={room}
         act={act}
-        onDone={() => setJoining(false)}
+        onDone={() => setJoining(null)}
         onCancel={() => {
-          setJoining(false);
+          setJoining(null);
           setWatching(true);
         }}
       />
@@ -103,7 +128,7 @@ export default function Room({ status, room, act, links, notify, offset }) {
   }
 
   const revealing = Boolean(room.turn) && step !== 'done';
-  const join = () => setJoining(true);
+  const join = () => setJoining(room.me ? 'edit' : 'join');
 
   return (
     <>

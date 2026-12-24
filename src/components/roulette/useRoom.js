@@ -2,10 +2,29 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 const FAST_MS = 2000;
 const SLOW_MS = 4000;
-const IDLE_MS = 15_000;
-const IDLE_AFTER_MS = 180_000;
+const IDLE_MS = 10_000;
+const IDLE_AFTER_MS = 30 * 60_000;
 
 const storageKey = (code) => `roulette:${code}`;
+
+export function listHostedRooms() {
+  try {
+    return Object.keys(localStorage)
+      .map((key) => key.match(/^roulette:([A-Z0-9]{6})$/)?.[1])
+      .filter((code) => code && readTokens(code).admin);
+  } catch {
+    return [];
+  }
+}
+
+export function forgetRoom(code) {
+  try {
+    localStorage.removeItem(storageKey(code));
+    localStorage.removeItem(`${storageKey(code)}:draft`);
+  } catch {
+    return;
+  }
+}
 
 export function readTokens(code) {
   try {
@@ -54,6 +73,7 @@ export function useRoom(code) {
           'Content-Type': 'application/json',
           ...(tokens.current.admin && { 'x-admin-token': tokens.current.admin }),
           ...(tokens.current.player && { 'x-player-token': tokens.current.player }),
+          ...(tokens.current.pass && { 'x-room-pass': tokens.current.pass }),
         },
       }),
     [code]
@@ -126,9 +146,17 @@ export function useRoom(code) {
           setToast(body.error);
           return false;
         }
-        if (body.playerToken) {
-          tokens.current = { ...tokens.current, player: body.playerToken };
-          saveTokens(code, { player: body.playerToken });
+        if (body.deleted) {
+          forgetRoom(code);
+          return true;
+        }
+        const received = {
+          ...(body.playerToken && { player: body.playerToken }),
+          ...(body.pass && { pass: body.pass }),
+        };
+        if (Object.keys(received).length) {
+          tokens.current = { ...tokens.current, ...received };
+          saveTokens(code, received);
         }
         accept(body);
         return true;

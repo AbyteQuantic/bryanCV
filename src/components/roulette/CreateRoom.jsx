@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { motion } from 'framer-motion';
+import MyRooms from './MyRooms';
 import Wheel from './Wheel';
 import { Button, Stepper } from './ui';
 import { saveTokens } from './useRoom';
+import { randomWord } from './words';
 import s from './roulette.module.scss';
 
 const DEMO = ['Salsa', 'Rock', 'Balada', 'Vallenato', 'Pop', 'Ranchera', 'Bachata', 'Cumbia'].map((name) => ({ id: name, name }));
@@ -12,8 +14,11 @@ export default function CreateRoom({ onError }) {
   const router = useRouter();
   const [name, setName] = useState('');
   const [capacity, setCapacity] = useState(8);
+  const [word, setWord] = useState('');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => setWord(randomWord()), []);
 
   const create = async (event) => {
     event.preventDefault();
@@ -22,7 +27,7 @@ export default function CreateRoom({ onError }) {
       const response = await fetch('/api/roulette/rooms', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name.trim() || 'Noche de karaoke', capacity }),
+        body: JSON.stringify({ name: name.trim() || 'Noche de karaoke', capacity, word }),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error);
@@ -52,12 +57,18 @@ export default function CreateRoom({ onError }) {
             Nombre de la fiesta
             <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder="Noche de karaoke" />
           </label>
+          <label className={s.field}>
+            Palabra para entrar
+            <input value={word} onChange={(e) => setWord(e.target.value)} maxLength={20} autoComplete="off" autoCapitalize="none" spellCheck={false} />
+            <small>Dila en la reunión. Sin ella nadie entra, aunque tenga el link.</small>
+          </label>
           <div className={s.row}>
             <span>¿Cuántos van a cantar?</span>
             <Stepper value={capacity} min={2} max={30} onChange={setCapacity} label="Cupo" />
           </div>
           <Button type="submit" busy={busy}>{busy ? 'Creando la sala' : 'Crear sala'}</Button>
         </form>
+        <MyRooms onError={onError} />
         <form className={s.codeForm} onSubmit={enter}>
           <label htmlFor="room-code">¿Te dieron un código?</label>
           <div>

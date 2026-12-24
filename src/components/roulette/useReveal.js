@@ -4,20 +4,21 @@ export const WHEEL_MS = 5200;
 export const REEL_MS = 2600;
 const WHEEL_REST_MS = 900;
 const STILL_FRESH_MS = 4000;
+const TOO_LATE_MS = 15_000;
 
 const LENGTH_MS = { wheel: WHEEL_MS + WHEEL_REST_MS + REEL_MS, reel: REEL_MS, none: 0 };
 
 function chooseAnimation(previous, { turnId, draw, age }) {
   if (!turnId) return 'none';
   if (!previous) return age < STILL_FRESH_MS ? 'wheel' : 'none';
-  if (previous.turnId !== turnId) return 'wheel';
+  if (previous.turnId !== turnId) return age < TOO_LATE_MS ? 'wheel' : 'none';
   return previous.draw === draw ? 'none' : 'reel';
 }
 
 export function useReveal(room, offset) {
   const [step, setStep] = useState('done');
   const plan = useRef(null);
-  const loaded = Boolean(room);
+  const loaded = Boolean(room) && !room.locked;
   const turnId = room?.turn?.id ?? null;
   const draw = room?.turn?.draw ?? 0;
   const startedAt = room?.turn?.startedAt ?? 0;

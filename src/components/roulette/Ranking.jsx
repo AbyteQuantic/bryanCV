@@ -49,7 +49,7 @@ export function Podium({ room }) {
     <div className={s.finale}>
       {top.length > 0 && <Confetti pieces={180} />}
       <h1>{top.length ? 'El podio' : 'Nadie alcanzó puntaje'}</h1>
-      <div className={s.podium}>
+      {top.length > 0 && <div className={s.podium}>
         {order.map((row) => {
           const player = players.get(row.playerId);
           return (
@@ -65,7 +65,7 @@ export function Podium({ room }) {
             </div>
           );
         })}
-      </div>
+      </div>}
       {best && (
         <p className={s.bestTurn}>
           Mejor turno: <strong>{players.get(best.playerId).name}</strong> con “{best.song.title}”, {best.score.toFixed(1)} estrellas.

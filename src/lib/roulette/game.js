@@ -24,12 +24,13 @@ const pick = (list, random) => list[Math.floor(random() * list.length)];
 
 export const findPlayer = (room, id) => room.players.find((player) => player.id === id) || null;
 
-export function createRoom({ code, name, capacity, adminHash, now }) {
+export function createRoom({ code, name, capacity, word, adminHash, now }) {
   return {
     v: 1,
     code,
     name,
     capacity,
+    word,
     adminHash,
     createdAt: now,
     mode: MODES.personal,
@@ -50,12 +51,12 @@ const freshMatch = () => ({
   wildcards: [],
 });
 
-export function updateSettings(room, { capacity, mode }) {
+export function updateSettings(room, { capacity, mode, word }) {
   if (capacity !== undefined && capacity < room.players.length) {
     fail(`Ya hay ${room.players.length} personas inscritas`);
   }
-  const next = { ...room, capacity: capacity ?? room.capacity, mode: mode ?? room.mode };
-  return next.phase === 'playing' && !roundHasStarted(next)
+  const next = { ...room, capacity: capacity ?? room.capacity, mode: mode ?? room.mode, word: word ?? room.word };
+  return next.phase === 'playing' && !roundHasStarted(next) && !next.skipped.length
     ? { ...next, roundMode: next.mode }
     : next;
 }
@@ -311,6 +312,8 @@ export function ranking(room) {
   });
 }
 
+export const lockedView = (room) => ({ v: room.v, code: room.code, name: room.name, locked: true });
+
 export function publicView(room, { playerId = null, isAdmin = false } = {}) {
   const me = playerId ? findPlayer(room, playerId) : null;
   const { turn } = room;
@@ -359,6 +362,7 @@ export function publicView(room, { playerId = null, isAdmin = false } = {}) {
       score: votes ? stars / votes : null,
     })),
     isAdmin,
+    ...(isAdmin && { word: room.word }),
     me: me && {
       id: me.id,
       name: me.name,

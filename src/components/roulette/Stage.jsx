@@ -117,7 +117,7 @@ function SongCard({ room, turn, players, mine }) {
   const others = turn.proposers.filter((id) => id !== turn.playerId).map((id) => players.get(id)?.name).filter(Boolean);
   return (
     <motion.section className={s.songCard} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', damping: 14 }}>
-      <Cover song={turn.song} size={132} />
+      <Cover song={turn.song} size={104} />
       <div>
         <h2>{turn.song.title}</h2>
         <p>{turn.song.artist}</p>

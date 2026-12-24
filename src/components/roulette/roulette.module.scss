@@ -151,6 +151,42 @@
   input { flex: 1; min-width: 0; font-weight: 700 !important; letter-spacing: 0.14em !important; }
 }
 
+.myRooms {
+  display: grid;
+  gap: 10px;
+  text-align: left;
+
+  ul { display: grid; gap: 8px; }
+  li { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 18px; border-radius: var(--radius); background: var(--panel); }
+  a { flex: 1; min-width: 0; display: grid; align-content: center; min-height: 48px; line-height: 1.25; }
+  strong { overflow-wrap: anywhere; }
+  .button { min-height: 48px; padding: 6px 14px; background: var(--line); }
+  .danger { background: var(--coral); }
+}
+
+/* ── Meeting word ── */
+
+.gate {
+  min-height: 82dvh;
+  display: grid;
+  align-content: center;
+  gap: 16px;
+  text-align: center;
+
+  p { color: var(--soft); }
+  input { width: 100%; height: 64px; text-align: center; font-size: 24px; font-weight: 700; }
+}
+.gateIcon { display: grid; place-items: center; width: 96px; height: 96px; margin: 0 auto; border-radius: 50%; background: var(--sun); color: var(--ink); }
+.shell .wordNote { padding: 14px 18px; border-radius: var(--radius); background: var(--panel); color: var(--cream); strong { color: var(--sun); font-size: 20px; overflow-wrap: anywhere; } }
+.wordForm {
+  display: grid;
+  gap: 10px;
+
+  label { font-weight: 700; }
+  > div { display: flex; gap: 10px; }
+  input { flex: 1; min-width: 0; font-weight: 700; }
+}
+
 /* ── Wheel ── */
 
 .wheel {
@@ -217,7 +253,7 @@
   color: var(--ink);
 
   button { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 6px 10px; text-align: left; font-size: 14px !important; font-weight: 700 !important; line-height: 1.15 !important; min-width: 0; }
-  span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; hyphens: auto; min-width: 0; }
   svg { flex: none; }
 }
 .search {
@@ -289,9 +325,9 @@
 .singer {
   display: grid;
   justify-items: center;
-  gap: 8px;
+  gap: 6px;
 
-  .avatar { width: 84px; height: 84px; font-size: 46px; background: var(--sun); }
+  .avatar { width: 72px; height: 72px; font-size: 40px; background: var(--sun); }
   h1 { overflow-wrap: anywhere; }
 }
 .singer[data-mine] { color: var(--sun); .avatar { background: var(--coral); } }
@@ -312,14 +348,16 @@
 
 .songCard {
   display: grid;
-  justify-items: center;
-  gap: 14px;
-  padding: 20px;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  text-align: left;
   border-radius: 26px;
   background: var(--cream);
   color: var(--ink);
 
-  h2 { font-size: 24px; overflow-wrap: anywhere; }
+  h2 { font-size: 21px; overflow-wrap: anywhere; }
   a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 700; text-decoration: underline; }
 }
 .proposer { font-weight: 600; margin-top: 4px; }
@@ -329,8 +367,8 @@
   gap: 8px;
 
   > div { display: flex; justify-content: center; gap: 2px; }
-  button { width: 62px; height: 62px; display: grid; place-items: center; color: var(--line); }
-  svg { width: 46px; height: 46px; fill: var(--panel); transition: fill 0.15s, color 0.15s; }
+  button { flex: 1; max-width: 62px; height: 62px; display: grid; place-items: center; color: var(--line); }
+  svg { width: 100%; max-width: 46px; height: 46px; fill: var(--panel); transition: fill 0.15s, color 0.15s; }
   button[data-on] { color: var(--sun); svg { fill: var(--sun); } }
   p { color: var(--soft); }
 }

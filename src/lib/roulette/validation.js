@@ -21,9 +21,20 @@ export function cleanCapacity(value) {
   return value;
 }
 
-export function cleanSettings({ capacity, mode } = {}) {
+export const plainWord = (value) =>
+  typeof value === 'string'
+    ? value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '').toLowerCase()
+    : '';
+
+export function cleanWord(value) {
+  const word = plainWord(value);
+  if (!/^[a-z0-9]{3,20}$/.test(word)) bad('La palabra lleva de 3 a 20 letras o números');
+  return word;
+}
+
+export function cleanSettings({ capacity, mode, word } = {}) {
   if (mode !== undefined && (typeof mode !== 'string' || !Object.hasOwn(MODES, mode))) bad('Modo no válido');
-  return { capacity: capacity === undefined ? undefined : cleanCapacity(capacity), mode };
+  return { capacity: capacity === undefined ? undefined : cleanCapacity(capacity), mode, word: word === undefined ? undefined : cleanWord(word) };
 }
 
 export function cleanStars(value) {

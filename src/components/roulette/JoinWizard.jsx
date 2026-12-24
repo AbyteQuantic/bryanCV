@@ -16,6 +16,12 @@ const suggestGenres = async () => popularGenres;
 const customArtist = (id, name) => ({ id, name });
 const customSong = (id, title) => ({ id, title, artist: '', art: null });
 
+const firstUnfinished = (draft) => {
+  if (!draft.name.trim()) return 0;
+  const index = STEPS.findIndex((id, i) => i > 0 && draft[id].length < 3);
+  return index === -1 ? STEPS.length - 1 : index;
+};
+
 const draftKey = (code) => `roulette:${code}:draft`;
 const readDraft = (code) => {
   try {
@@ -26,8 +32,7 @@ const readDraft = (code) => {
 };
 const saveDraft = (code, draft) => {
   try {
-    if (draft) localStorage.setItem(draftKey(code), JSON.stringify(draft));
-    else localStorage.removeItem(draftKey(code));
+    localStorage.setItem(draftKey(code), JSON.stringify(draft));
   } catch {
     return;
   }
@@ -41,14 +46,17 @@ export default function JoinWizard({ room, act, onDone, onCancel }) {
 
   useEffect(() => {
     const saved = !editing && readDraft(room.code);
-    if (saved) setDraft({ ...EMPTY, ...saved });
+    if (!saved) return;
+    const restored = { ...EMPTY, ...saved };
+    setDraft(restored);
+    setStep(firstUnfinished(restored));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const change = (patch) => {
     const next = { ...draft, ...patch };
     setDraft(next);
-    if (!editing) saveDraft(room.code, next);
+    saveDraft(room.code, next);
   };
 
   const { genres, artists } = draft;
@@ -71,10 +79,7 @@ export default function JoinWizard({ room, act, onDone, onCancel }) {
     setBusy(true);
     const done = await act(editing ? 'updatePicks' : 'join', draft);
     setBusy(false);
-    if (done) {
-      saveDraft(room.code, null);
-      onDone();
-    }
+    if (done) onDone();
   };
 
   const titles = {

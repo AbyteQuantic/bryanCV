@@ -1,21 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { applyAction } from '../../src/lib/roulette/actions.js';
-import { createRoom } from '../../src/lib/roulette/game.js';
+import { cleanWord } from '../../src/lib/roulette/validation.js';
+import { createRoom, lockedView, publicView } from '../../src/lib/roulette/game.js';
 
-const room = createRoom({ code: 'ABCDEF', name: 'Fiesta', capacity: 4, adminHash: 'h', now: 0 });
+const room = createRoom({ code: 'ABCDEF', name: 'Fiesta', capacity: 4, word: 'mango', adminHash: 'h', now: 0 });
 const trio = (make) => ['1', '2', '3'].map(make);
 const picks = {
   genres: trio((id) => ({ id, name: `G${id}` })),
   artists: trio((id) => ({ id, name: `A${id}` })),
   songs: trio((id) => ({ id, title: `T${id}`, artist: 'X', art: 'https://evil.example/x.png' })),
 };
-const run = (current, action, { payload, playerId = null, isAdmin = false, id = 'p1' } = {}) =>
+const run = (current, action, { payload, playerId = null, isAdmin = false, canEnter = true, id = 'p1' } = {}) =>
   applyAction(current, {
     action,
     payload,
     playerId,
     isAdmin,
+    canEnter,
     context: { now: 0, turnId: 't1', random: Math.random, newPlayer: { id, tokenHash: 'h' } },
   });
 const status = (code) => (error) => error.status === code;
@@ -47,4 +49,19 @@ test('settings and stars are validated', () => {
   assert.throws(() => run(room, 'settings', { isAdmin: true, payload: { mode: ['global'] } }), status(400));
   assert.throws(() => run(room, 'settings', { isAdmin: true, payload: { capacity: 31 } }), status(400));
   assert.throws(() => run(room, 'vote', { playerId: 'p1', payload: { turnId: 't1', stars: 6 } }), status(400));
+});
+
+test('the meeting word guards the room and only the host sees or changes it', () => {
+  const payload = { name: 'Ana', ...picks };
+  assert.throws(() => run(room, 'join', { payload, canEnter: false }), status(403));
+  assert.deepEqual(Object.keys(lockedView(room)).sort(), ['code', 'locked', 'name', 'v']);
+  assert.equal(publicView(room, { playerId: 'p1' }).word, undefined);
+  assert.equal(publicView(room, { isAdmin: true }).word, 'mango');
+
+  const joined = run(room, 'join', { payload });
+  const changed = run(joined, 'settings', { isAdmin: true, payload: { word: ' Maracuyá ' } });
+  assert.equal(changed.word, 'maracuya');
+  assert.equal(changed.players.length, 1);
+  assert.throws(() => run(room, 'settings', { playerId: 'p1', payload: { word: 'otra' } }), status(403));
+  for (const word of ['', 'ab', 'a'.repeat(21), 'no-vale', 7]) assert.throws(() => cleanWord(word), status(400));
 });
