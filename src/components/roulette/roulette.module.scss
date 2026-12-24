@@ -17,7 +17,7 @@
   min-height: 100dvh;
   background: var(--night);
   color: var(--cream);
-  font-family: var(--body), system-ui, sans-serif;
+  font-family: var(--body), system-ui, 'Apple Color Emoji', 'Noto Color Emoji', sans-serif;
   font-size: 17px;
   line-height: 1.45;
   -webkit-tap-highlight-color: transparent;
@@ -281,13 +281,14 @@
 .lobby { display: grid; gap: 18px; > p { color: var(--soft); } }
 .code { color: var(--sun); letter-spacing: 0.12em; }
 .share { display: flex; gap: 10px; }
-.avatar { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--line); font-size: 28px; line-height: 1; }
+.avatar { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--line); font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; font-size: 28px; line-height: 1; }
 .seats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px 10px;
 
-  li { display: grid; justify-items: center; align-content: start; gap: 4px; text-align: center; min-width: 0; }
+  li, li > button { display: grid; justify-items: center; align-content: start; gap: 4px; text-align: center; min-width: 0; }
+  li > button { position: relative; justify-self: stretch; border-radius: var(--radius); }
   strong { max-width: 100%; overflow-wrap: anywhere; line-height: 1.15; }
   small { font-size: 13px; line-height: 1.25; }
   .avatar { width: 68px; height: 68px; font-size: 36px; background: var(--mint); }
@@ -295,6 +296,7 @@
   li:nth-child(3n) .avatar { background: var(--sun); }
   .emptySeat .avatar { background: none !important; border: 2px dashed var(--line); }
 }
+.editBadge { position: absolute; top: 44px; left: calc(50% + 16px); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--cream); color: var(--ink); }
 .mine {
   padding: 18px;
   border-radius: var(--radius);

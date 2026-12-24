@@ -42,10 +42,13 @@ export function cleanStars(value) {
   return value;
 }
 
-function cleanTrio(list, label, cleanItem) {
-  if (!Array.isArray(list) || list.length !== LIMITS.picks) bad(`Escoge ${LIMITS.picks} ${label}`);
+function cleanList(list, label, cleanItem, max = LIMITS.picks) {
+  const min = LIMITS.picks;
+  if (!Array.isArray(list) || list.length < min || list.length > max) {
+    bad(max === min ? `Escoge ${min} ${label}` : `Escoge de ${min} a ${max} ${label}`);
+  }
   const items = list.map(cleanItem);
-  if (new Set(items.map((item) => item.id)).size !== LIMITS.picks) bad(`Hay ${label} repetidas o repetidos`);
+  if (new Set(items.map((item) => item.id)).size !== items.length) bad(`Hay ${label} repetidas o repetidos`);
   return items;
 }
 
@@ -63,9 +66,9 @@ const cleanSong = (item) => ({
 });
 
 export const cleanPicks = (payload = {}) => ({
-  genres: cleanTrio(payload.genres, 'géneros', cleanNamed('Género')),
-  artists: cleanTrio(payload.artists, 'bandas o artistas', cleanNamed('Banda')),
-  songs: cleanTrio(payload.songs, 'canciones', cleanSong),
+  genres: cleanList(payload.genres, 'géneros', cleanNamed('Género')),
+  artists: cleanList(payload.artists, 'bandas o artistas', cleanNamed('Banda')),
+  songs: cleanList(payload.songs, 'canciones', cleanSong, LIMITS.maxSongs),
 });
 
 export const cleanProfile = (payload = {}) => ({

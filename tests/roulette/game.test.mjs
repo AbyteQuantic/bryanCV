@@ -71,6 +71,17 @@ test('personal mode sings the three own songs before repeating', () => {
   assert.notEqual(fourth.song.id, last.song.id);
 });
 
+test('nine songs last nine rounds without repeating', () => {
+  const nine = Array.from({ length: 9 }, (_, i) => `n${i}`);
+  let room = g.startGame(roomWith([player('a', nine), player('b')]));
+  for (let round = 1; round <= 9; round += 1) {
+    room = playRound(room);
+    if (round < 9) room = g.nextRound(room);
+  }
+  const own = room.history.filter((h) => h.playerId === 'a').map((h) => h.song.id);
+  assert.deepEqual(own.sort(), nine);
+});
+
 test('global mode uses the whole bag once, shared songs count once, then restarts', () => {
   const shared = ['s1', 's2', 's3'];
   let room = g.updateSettings(roomWith([player('a', shared), player('b', shared)]), { mode: 'global' });

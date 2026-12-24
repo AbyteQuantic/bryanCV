@@ -32,7 +32,7 @@ function ModeSwitch({ room, act }) {
     <fieldset className={s.mode}>
       <legend>¿De dónde sale la canción?</legend>
       {[
-        ['personal', 'Por persona', 'De las 3 de quien canta'],
+        ['personal', 'Por persona', 'De las de quien canta'],
         ['global', 'Global', 'De las de todos'],
       ].map(([id, label, hint]) => (
         <button key={id} type="button" aria-pressed={room.mode === id} onClick={() => act('settings', { mode: id })}>

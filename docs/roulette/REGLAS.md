@@ -7,7 +7,7 @@ El motor está en `src/lib/roulette/game.js`; sus pruebas y las de permisos, en 
 ## Sala e inscripción
 
 1. El administrador define el cupo (2 a 30) y lo puede cambiar después, nunca por debajo de los inscritos.
-2. Comparte un link por WhatsApp. Cada persona escoge 3 géneros, 3 bandas y 3 canciones. Los géneros
+2. Comparte un link por WhatsApp. Cada persona escoge 3 géneros, 3 bandas y de 3 a 9 canciones. Los géneros
    sugieren bandas y las bandas sugieren canciones; en el sorteo solo entran las canciones.
 3. La inscripción cuenta cuando está completa. Solo entonces ocupa cupo, entra a los turnos y vota.
 4. El administrador también puede inscribirse; ocupa un cupo.
@@ -31,8 +31,9 @@ El motor está en `src/lib/roulette/game.js`; sus pruebas y las de permisos, en 
 
 12. El switch se aplica a la ronda completa. Si se mueve con la ronda empezada, vale desde la siguiente
     (saltar a alguien ya cuenta como ronda empezada).
-    - Por persona: sale una de las 3 canciones de quien canta.
+    - Por persona: sale una de las canciones de quien canta.
     - Global: sale una de las que escogieron entre todos. Una canción repetida entre varios cuenta una vez.
+      Quien escogió más canciones aporta más a la bolsa.
 13. Sale siempre una de las menos cantadas de la bolsa: por esa persona en modo personal, por cualquiera
     en global. Así no se repite ninguna hasta agotar la bolsa, y al agotarla vuelve a empezar.
     Al reiniciar la bolsa, la última que se cantó no sale de primera.

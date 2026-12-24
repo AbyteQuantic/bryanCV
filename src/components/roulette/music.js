@@ -46,4 +46,4 @@ export const suggestArtists = (picked, signal) =>
   mix('genreArtists', picked.map((g) => g.id).filter((id) => /^(\d+|co-[a-z-]+)$/.test(id)), signal, 15);
 
 export const suggestSongs = (picked, signal) =>
-  mix('artistSongs', picked.map((a) => a.id).filter((id) => /^\d+$/.test(id)), signal, 15);
+  mix('artistSongs', picked.map((a) => a.id).filter((id) => /^\d+$/.test(id)), signal, 24);

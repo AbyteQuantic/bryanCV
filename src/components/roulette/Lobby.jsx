@@ -21,6 +21,16 @@ export function ShareButtons({ room, links, notify }) {
   );
 }
 
+function Seat({ player }) {
+  return (
+    <>
+      <span className={s.avatar} aria-hidden="true">{player.avatar}</span>
+      <strong>{player.name}</strong>
+      <small>{player.genres.join(', ')}</small>
+    </>
+  );
+}
+
 export default function Lobby({ room, links, notify, onJoin }) {
   const empty = Math.max(0, room.capacity - room.players.length);
   const full = empty === 0;
@@ -48,10 +58,17 @@ export default function Lobby({ room, links, notify, onJoin }) {
       <ul className={s.seats}>
         <AnimatePresence>
           {room.players.map((player) => (
-            <motion.li key={player.id} layout initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={{ type: 'spring', damping: 14, stiffness: 260 }}>
-              <span className={s.avatar} aria-hidden="true">{player.avatar}</span>
-              <strong>{player.name}</strong>
-              <small>{player.genres.join(', ')}</small>
+            <motion.li key={player.id} layout initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.6, opacity: 0 }} transition={{ type: 'spring', damping: 14, stiffness: 260 }}>
+              {player.id === room.me?.id ? (
+                <button type="button" onClick={onJoin} aria-label={`${player.name}: cambiar mis selecciones`}>
+                  <Seat player={player} />
+                  <span className={s.editBadge} aria-hidden="true">
+                    <Pencil size={14} />
+                  </span>
+                </button>
+              ) : (
+                <Seat player={player} />
+              )}
             </motion.li>
           ))}
         </AnimatePresence>

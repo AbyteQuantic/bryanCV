@@ -65,3 +65,12 @@ test('the meeting word guards the room and only the host sees or changes it', ()
   assert.throws(() => run(room, 'settings', { playerId: 'p1', payload: { word: 'otra' } }), status(403));
   for (const word of ['', 'ab', 'a'.repeat(21), 'no-vale', 7]) assert.throws(() => cleanWord(word), status(400));
 });
+
+test('songs go from three to nine, genres and artists stay at three', () => {
+  const songs = (count) => Array.from({ length: count }, (_, i) => ({ id: `s${i}`, title: `T${i}`, artist: 'X' }));
+  const join = (change) => run(room, 'join', { payload: { name: 'Ana', ...picks, ...change } });
+  for (const count of [3, 5, 9]) assert.equal(join({ songs: songs(count) }).players[0].songs.length, count);
+  for (const count of [2, 10]) assert.throws(() => join({ songs: songs(count) }), status(400));
+  const genres = ['1', '2', '3', '4'].map((id) => ({ id, name: id }));
+  assert.throws(() => join({ genres }), status(400));
+});

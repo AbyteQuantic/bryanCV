@@ -4,14 +4,14 @@ import { Check, Plus, Search, X } from 'lucide-react';
 import { Cover } from './ui';
 import s from './roulette.module.scss';
 
-const MAX = 3;
+const PER_ROW = 3;
 const DEBOUNCE_MS = 350;
 
 const titleOf = (item) => item.title ?? item.name;
 const hintOf = (item) => (item.title ? item.artist : item.hint);
 const customId = (text) => `custom:${text.toLowerCase().replace(/\s+/g, '-').slice(0, 60)}`;
 
-export default function PickStep({ picked, onChange, search, suggest, placeholder, suggestTitle, makeCustom }) {
+export default function PickStep({ min, max = min, picked, onChange, search, suggest, placeholder, suggestTitle, makeCustom }) {
   const [term, setTerm] = useState('');
   const [found, setFound] = useState({ state: 'idle', items: [] });
   const [ideas, setIdeas] = useState([]);
@@ -57,12 +57,13 @@ export default function PickStep({ picked, onChange, search, suggest, placeholde
   const toggle = (item) => {
     if (isPicked(item)) {
       onChange(picked.filter((other) => other.id !== item.id));
-    } else if (picked.length < MAX) {
+    } else if (picked.length < max) {
       onChange([...picked, item]);
       setTerm('');
     }
   };
 
+  const slots = Math.min(max, Math.max(min, Math.ceil((picked.length + 1) / PER_ROW) * PER_ROW));
   const searching = query.length >= 2;
   const items = searching ? found.items : ideas;
   const custom = makeCustom && searching && ['ready', 'failed'].includes(found.state) ? makeCustom(customId(query), query) : null;
@@ -70,7 +71,7 @@ export default function PickStep({ picked, onChange, search, suggest, placeholde
   return (
     <div className={s.pickStep}>
       <ol className={s.slots}>
-        {Array.from({ length: MAX }, (_, i) => {
+        {Array.from({ length: slots }, (_, i) => {
           const item = picked[i];
           return (
             <li key={item?.id ?? `empty-${i}`} className={item ? s.slotFull : s.slot}>
@@ -120,7 +121,7 @@ export default function PickStep({ picked, onChange, search, suggest, placeholde
               <button
                 type="button"
                 aria-pressed={isPicked(item)}
-                disabled={!isPicked(item) && picked.length === MAX}
+                disabled={!isPicked(item) && picked.length >= max}
                 onClick={() => toggle(item)}
               >
                 {item.title && <Cover song={item} size={48} />}
