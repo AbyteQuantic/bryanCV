@@ -66,6 +66,21 @@ El motor está en `src/lib/roulette/game.js`; sus pruebas y las de permisos, en 
 24. El administrador puede eliminar la sala: el link deja de servir para todos. En el inicio ve las salas que
     creó desde ese celular, para volver a ellas o eliminarlas. Sin actividad, se borran solas a los 7 días.
 
+## Personas, récords y coadministradores
+
+25. Para inscribirse hace falta el número de celular. Quien ya jugó recibe su nombre, su figura y sus
+    selecciones si entra desde el mismo navegador; desde otro las escoge de nuevo, pero suma al mismo récord. Si ya está en la sala, recupera su lugar, y el celular anterior lo
+    pierde. Si era coadministrador, hay que nombrarlo otra vez.
+26. Hay tres récords: de la sala (la tabla), de turnos (los mejores de la sala y de siempre) y general, que suma
+    todas las salas en que ha jugado alguien de esta sala o gente que haya jugado con ellos. El general ordena por victorias, luego promedio y luego votos recibidos.
+27. Gana la partida quien queda en el primer puesto cuando se muestra el podio; un empate cuenta para ambos. Si
+    se sigue jugando, vale el siguiente podio. Una partida sin podio suma turnos y votos, no victorias.
+    Salir después del podio no cambia el resultado.
+28. Los récords quedan aunque se elimine la sala. Salir de una sala quita lo cantado en esa partida. Cada
+    persona puede borrar su celular y su récord desde el navegador donde se registró. Quien no registró celular no entra al récord general.
+29. Quien creó la sala puede nombrar coadministradores entre los inscritos. Hacen todo menos nombrar a otros,
+    vaciar la sala y eliminarla.
+
 ## Notas técnicas
 
 - Cada cambio se guarda solo si la sala sigue en la versión leída; si otro celular escribió antes, se
@@ -79,3 +94,7 @@ El motor está en `src/lib/roulette/game.js`; sus pruebas y las de permisos, en 
   envía al servidor.
 - Apple permite unas 20 búsquedas por minuto por IP. El servidor guarda las respuestas un día y, si
   falla, el celular le pregunta directo a Apple.
+- El número de celular no se guarda: se guarda una huella hecha con una clave de la base y otra del
+  servidor (`ROULETTE_PHONE_SECRET`; si cambia, se pierde el vínculo con los récords). No hay
+  verificación por SMS, así que quien sepa el número de otra persona podría entrar como ella.
+- `ROULETTE_KEY_PREFIX` separa los datos de prueba de los reales.

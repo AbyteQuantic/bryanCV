@@ -6,12 +6,16 @@ const { GameError } = game;
 const ACTIONS = {
   join: {
     who: 'guest',
-    run: (room, payload, { newPlayer }) =>
-      game.joinRoom(room, { ...newPlayer, ...cleanProfile(payload), ...cleanPicks(payload) }),
+    run: (room, payload, { newPlayer, person }) =>
+      game.joinRoom(room, { ...newPlayer, person, ...cleanProfile(payload), ...cleanPicks(payload) }),
   },
   updatePicks: {
     who: 'player',
     run: (room, payload, { playerId }) => game.updatePicks(room, playerId, cleanPicks(payload)),
+  },
+  linkPhone: {
+    who: 'player',
+    run: (room, _, { playerId, person }) => game.linkPerson(room, playerId, person),
   },
   leave: { who: 'player', run: (room, _, { playerId }) => game.removePlayer(room, playerId) },
   vote: {
@@ -36,7 +40,14 @@ const ACTIONS = {
   },
 
   settings: { who: 'admin', run: (room, payload) => game.updateSettings(room, cleanSettings(payload)) },
-  start: { who: 'admin', run: (room) => game.startGame(room) },
+  coAdmin: {
+    who: 'host',
+    run: (room, { playerId, isCoAdmin }) => game.setCoAdmin(room, playerId, isCoAdmin === true),
+  },
+  start: {
+    who: 'admin',
+    run: (room, _, { turnId, now }) => game.startGame(room, { matchId: turnId, now }),
+  },
   spin: {
     who: 'admin',
     run: (room, { previousTurnId }, { turnId, now, random }) =>
@@ -61,12 +72,13 @@ const ACTIONS = {
   resume: { who: 'admin', run: (room) => game.resumeGame(room) },
   remove: { who: 'admin', run: (room, { playerId }) => game.removePlayer(room, playerId) },
   restart: { who: 'admin', run: (room) => game.restartMatch(room) },
-  clear: { who: 'admin', run: (room) => game.clearRoom(room) },
+  clear: { who: 'host', run: (room) => game.clearRoom(room) },
 };
 
-export function applyAction(room, { action, payload, playerId, isAdmin, canEnter, context }) {
+export function applyAction(room, { action, payload, playerId, isHost, isAdmin, canEnter, context }) {
   const definition = typeof action === 'string' && Object.hasOwn(ACTIONS, action) ? ACTIONS[action] : null;
   if (!definition) throw new GameError('Acción desconocida', 400);
+  if (definition.who === 'host' && !isHost) throw new GameError('Solo quien creó la sala puede hacer esto', 403);
   if (definition.who === 'admin' && !isAdmin) throw new GameError('Solo el administrador puede hacer esto', 403);
   if (definition.who === 'player' && !playerId) throw new GameError('Ya no estás inscrito en esta sala', 403);
   if (definition.who === 'guest' && !canEnter) throw new GameError('La palabra de la reunión cambió. Pídela otra vez', 403);

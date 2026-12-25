@@ -8,6 +8,43 @@ const IDLE_AFTER_MS = 30 * 60_000;
 
 const storageKey = (code) => `roulette:${code}`;
 
+const PHONE_KEY = 'roulette:phone';
+
+export function readPhone() {
+  try {
+    return localStorage.getItem(PHONE_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export function savePhone(phone) {
+  try {
+    localStorage.setItem(PHONE_KEY, phone);
+  } catch {
+    return;
+  }
+}
+
+const KEYS_KEY = 'roulette:people';
+const phoneId = (phone) => phone.replace(/\D/g, '').slice(-10);
+
+function readPersonKeys() {
+  try {
+    return JSON.parse(localStorage.getItem(KEYS_KEY)) || {};
+  } catch {
+    return {};
+  }
+}
+
+function savePersonKey(phone, key) {
+  try {
+    localStorage.setItem(KEYS_KEY, JSON.stringify({ ...readPersonKeys(), [phoneId(phone)]: key }));
+  } catch {
+    return;
+  }
+}
+
 export function listHostedRooms() {
   try {
     return Object.keys(localStorage)
@@ -71,20 +108,30 @@ export function useRoom(code) {
     setSnapshot({ status: 'ready', room, offset: now - Date.now() });
   }, []);
 
-  const request = useCallback(
-    (query = '', options = {}) =>
-      fetch(`/api/roulette/rooms/${code}${query}`, {
+  const send = useCallback(
+    (url, options = {}) =>
+      fetch(url, {
         ...options,
         headers: {
           'Content-Type': 'application/json',
           'x-roulette-client': '2',
           ...(tokens.current.admin && { 'x-admin-token': tokens.current.admin }),
           ...(tokens.current.player && { 'x-player-token': tokens.current.player }),
+          ...(tokens.current.person && { 'x-person-key': tokens.current.person }),
           ...(tokens.current.pass && { 'x-room-pass': tokens.current.pass }),
         },
       }),
-    [code]
+    []
   );
+  const request = useCallback(
+    (query = '', options) => send(`/api/roulette/rooms/${code}${query}`, options),
+    [code, send]
+  );
+  const loadRecords = useCallback(async () => {
+    const response = await send(`/api/roulette/records?code=${code}`);
+    if (!response.ok) throw new Error(`Records answered ${response.status}`);
+    return response.json();
+  }, [code, send]);
 
   useEffect(() => {
     tokens.current = { ...readTokens(code), ...takeTokensFromLink(code) };
@@ -146,6 +193,9 @@ export function useRoom(code) {
 
   const act = useCallback(
     async (action, payload) => {
+      if (payload?.phone) {
+        tokens.current = { ...tokens.current, person: readPersonKeys()[phoneId(payload.phone)] };
+      }
       try {
         const response = await request('', { method: 'POST', body: JSON.stringify({ action, payload }) });
         const body = await response.json();
@@ -157,7 +207,10 @@ export function useRoom(code) {
           forgetRoom(code);
           return true;
         }
+        if (body.warning) setToast(body.warning);
+        if (body.personKey && payload?.phone) savePersonKey(payload.phone, body.personKey);
         const received = {
+          ...((body.personKey || payload?.phone) && { person: body.personKey ?? tokens.current.person }),
           ...(body.playerToken && { player: body.playerToken }),
           ...(body.pass && { pass: body.pass }),
         };
@@ -166,7 +219,7 @@ export function useRoom(code) {
           saveTokens(code, received);
         }
         accept(body);
-        return true;
+        return body;
       } catch {
         setToast('Sin conexión. Revisa tu internet e intenta de nuevo');
         return false;
@@ -184,5 +237,5 @@ export function useRoom(code) {
     };
   }, [code]);
 
-  return { ...snapshot, act, links, toast, notify: setToast };
+  return { ...snapshot, act, links, loadRecords, toast, notify: setToast };
 }

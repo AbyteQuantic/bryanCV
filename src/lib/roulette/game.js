@@ -37,11 +37,14 @@ export function createRoom({ code, name, capacity, word, adminHash, now }) {
     createdAt: now,
     mode: MODES.personal,
     players: [],
+    coAdmins: [],
     ...freshMatch(),
   };
 }
 
 const freshMatch = () => ({
+  matchId: null,
+  matchAt: null,
   phase: 'lobby',
   round: 0,
   roundMode: null,
@@ -68,6 +71,9 @@ const roundHasStarted = (room) =>
 
 export function joinRoom(room, player) {
   if (room.players.length >= room.capacity) fail('La sala ya está llena');
+  if (player.person && room.players.some((other) => other.person === player.person)) {
+    fail('Ese celular ya está inscrito. Vuelve al primer paso para recuperar tu lugar');
+  }
   const sameName = room.players.some(
     (other) => other.name.toLowerCase() === player.name.toLowerCase()
   );
@@ -82,14 +88,32 @@ export function joinRoom(room, player) {
   };
 }
 
+const changePlayer = (room, playerId, change) => ({
+  ...room,
+  players: room.players.map((player) => (player.id === playerId ? { ...player, ...change } : player)),
+});
+
+export const giveSeat = (room, playerId, tokenHash) => ({
+  ...changePlayer(room, playerId, { tokenHash }),
+  coAdmins: without(room.coAdmins ?? [], playerId),
+});
+
+export function linkPerson(room, playerId, person) {
+  if (person && room.players.some((player) => player.person === person && player.id !== playerId)) {
+    fail('Ese celular ya es de otra persona de la sala');
+  }
+  return changePlayer(room, playerId, { person });
+}
+
+export function setCoAdmin(room, playerId, isCoAdmin) {
+  if (!findPlayer(room, playerId)) fail('Esa persona ya no está en la sala', 404);
+  const others = without(room.coAdmins ?? [], playerId);
+  return { ...room, coAdmins: isCoAdmin ? [...others, playerId] : others };
+}
+
 export function updatePicks(room, playerId, picks) {
   if (room.phase !== 'lobby') fail('La partida ya empezó: las canciones quedaron fijas');
-  return {
-    ...room,
-    players: room.players.map((player) =>
-      player.id === playerId ? { ...player, ...picks } : player
-    ),
-  };
+  return changePlayer(room, playerId, picks);
 }
 
 export function removePlayer(room, playerId) {
@@ -101,15 +125,16 @@ export function removePlayer(room, playerId) {
     deferred: without(room.deferred, playerId),
     skipped: without(room.skipped, playerId),
     wildcards: without(room.wildcards, playerId),
+    coAdmins: without(room.coAdmins ?? [], playerId),
     history: room.history.filter((entry) => entry.playerId !== playerId),
     turn: room.turn?.playerId === playerId ? null : room.turn,
   };
   return closeIfEveryoneVoted(next);
 }
 
-export function startGame(room) {
+export function startGame(room, { matchId = null, now = null } = {}) {
   if (room.phase !== 'lobby') fail('La partida ya empezó');
-  return openRound({ ...room, phase: 'playing' });
+  return openRound({ ...room, matchId, matchAt: now, phase: 'playing' });
 }
 
 export function nextRound(room) {
@@ -146,7 +171,7 @@ export function resumeGame(room) {
 }
 
 export const restartMatch = (room) => ({ ...room, ...freshMatch() });
-export const clearRoom = (room) => ({ ...room, ...freshMatch(), players: [] });
+export const clearRoom = (room) => ({ ...room, ...freshMatch(), players: [], coAdmins: [] });
 
 const isTurnOpen = (room) => Boolean(room.turn) && room.turn.status !== 'closed';
 
@@ -354,7 +379,7 @@ export function ranking(room) {
 
 export const lockedView = (room) => ({ v: room.v, code: room.code, name: room.name, locked: true });
 
-export function publicView(room, { playerId = null, isAdmin = false } = {}) {
+export function publicView(room, { playerId = null, isAdmin = false, isHost = false } = {}) {
   const me = playerId ? findPlayer(room, playerId) : null;
   const { turn } = room;
   const proposers = turn?.song
@@ -377,6 +402,7 @@ export function publicView(room, { playerId = null, isAdmin = false } = {}) {
       name,
       avatar,
       genres: genres.map((genre) => genre.name),
+      isCoAdmin: Boolean(room.coAdmins?.includes(id)),
     })),
     ranking: ranking(room),
     turn: turn && {
@@ -404,6 +430,7 @@ export function publicView(room, { playerId = null, isAdmin = false } = {}) {
       score: votes ? stars / votes : null,
     })),
     isAdmin,
+    isHost,
     ...(isAdmin && { word: room.word }),
     me: me && {
       id: me.id,
@@ -412,6 +439,7 @@ export function publicView(room, { playerId = null, isAdmin = false } = {}) {
       genres: me.genres,
       artists: me.artists,
       songs: me.songs,
+      isRegistered: Boolean(me.person),
       wildcardUsed: room.wildcards.includes(me.id),
       vote: turn?.votes[me.id] ?? null,
     },

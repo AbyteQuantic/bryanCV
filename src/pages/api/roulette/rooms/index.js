@@ -15,5 +15,5 @@ export default withErrors(async (req, res) => {
   const room = await insertRoom((code) =>
     createRoom({ code, name, capacity, word, adminHash: hashToken(adminToken), now: Date.now() })
   );
-  return res.status(201).json({ adminToken, room: publicView(room, { isAdmin: true }) });
+  return res.status(201).json({ adminToken, room: publicView(room, { isAdmin: true, isHost: true }) });
 });

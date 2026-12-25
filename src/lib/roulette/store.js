@@ -2,7 +2,8 @@ import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto
 import { getRedis } from '@library/redis';
 import { GameError } from './game.js';
 
-const KEY = (code) => `roulette:room:${code}`;
+export const KEY_PREFIX = process.env.ROULETTE_KEY_PREFIX || 'roulette';
+const KEY = (code) => `${KEY_PREFIX}:room:${code}`;
 const TTL_SECONDS = 7 * 24 * 60 * 60;
 const CACHE_MS = 400;
 const MISSING_MS = 5000;
@@ -12,6 +13,7 @@ const CODE_LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const CODE_LENGTH = 6;
 const ROOMS_PER_HOUR = 20;
 const MISSES_PER_TEN_MINUTES = 40;
+const PHONES_PER_TEN_MINUTES = 80;
 
 const COMPARE_AND_SET = `
 local current = redis.call('GET', KEYS[1])
@@ -30,7 +32,7 @@ export const matchesToken = (token, hash) =>
   typeof token === 'string' && token.length > 0 &&
   timingSafeEqual(Buffer.from(hashToken(token), 'hex'), Buffer.from(hash, 'hex'));
 
-function redisOrFail() {
+export function redisOrFail() {
   const redis = getRedis();
   if (!redis) throw new GameError('El guardado de salas no está configurado', 503);
   return redis;
@@ -94,7 +96,7 @@ export async function deleteRoom(code) {
   store(code, null);
 }
 
-const limitKey = (name) => `roulette:limit:${hashToken(name).slice(0, 24)}`;
+const limitKey = (name) => `${KEY_PREFIX}:limit:${hashToken(name).slice(0, 24)}`;
 
 async function countHit(name, seconds) {
   const key = limitKey(name);
@@ -105,6 +107,12 @@ async function countHit(name, seconds) {
 export async function limitRoomCreation(ip) {
   if ((await countHit(ip, 3600)) > ROOMS_PER_HOUR) {
     throw new GameError('Creaste muchas salas seguidas. Espera una hora', 429);
+  }
+}
+
+export async function limitPhoneLookups(ip) {
+  if ((await countHit(`phone:${ip}`, 600)) > PHONES_PER_TEN_MINUTES) {
+    throw new GameError('Demasiados intentos. Espera 10 minutos', 429);
   }
 }
 

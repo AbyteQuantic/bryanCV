@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
-import { Settings2, Shuffle, X } from 'lucide-react';
+import { Crown, Settings2, Shuffle, X } from 'lucide-react';
 import { ShareButtons } from './Lobby';
 import { Button, ConfirmButton, Sheet, Stepper } from './ui';
 import { plainWord } from '@library/roulette/validation';
@@ -134,15 +134,21 @@ export default function AdminBar({ room, act, links, notify, revealing }) {
         </div>
 
         <ShareButtons room={room} links={links} notify={notify} />
-        <Button variant="quiet" onClick={copyAdminLink}>Copiar link de administrador</Button>
+        {room.isHost && <Button variant="quiet" onClick={copyAdminLink}>Copiar link de administrador</Button>}
 
         {room.players.length > 0 && (
           <>
             <h3>Inscritos</h3>
+            {room.isHost && <p className={s.hint}>Toca la corona para que alguien te ayude a administrar. Podrá girar, saltar turnos y cambiar la palabra, pero no vaciar ni eliminar la sala.</p>}
             <ul className={s.people}>
               {room.players.map((player) => (
                 <li key={player.id}>
                   <span aria-hidden="true">{player.avatar}</span> {player.name}
+                  {room.isHost && (
+                    <button type="button" className={s.crown} aria-pressed={player.isCoAdmin} aria-label={`Coadministra: ${player.name}`} onClick={() => run('coAdmin', { playerId: player.id, isCoAdmin: !player.isCoAdmin })}>
+                      <Crown size={18} />
+                    </button>
+                  )}
                   <ConfirmButton question="¿Sacar?" aria-label={`Sacar a ${player.name}`} disabled={revealing} onConfirm={() => run('remove', { playerId: player.id })}>
                     <X size={18} />
                   </ConfirmButton>
@@ -160,8 +166,8 @@ export default function AdminBar({ room, act, links, notify, revealing }) {
           {room.phase !== 'lobby' && (
             <ConfirmButton question="¿Borrar turnos y puntajes?" onConfirm={() => runAndClose('restart')}>Otra partida, misma gente</ConfirmButton>
           )}
-          <ConfirmButton question="¿Borrar también a los inscritos?" onConfirm={() => runAndClose('clear')}>Vaciar la sala</ConfirmButton>
-          <ConfirmButton question="¿Eliminar la sala para siempre?" onConfirm={destroy}>Eliminar sala y crear otra</ConfirmButton>
+          {room.isHost && <ConfirmButton question="¿Borrar también a los inscritos?" onConfirm={() => runAndClose('clear')}>Vaciar la sala</ConfirmButton>}
+          {room.isHost && <ConfirmButton question="¿Eliminar la sala para siempre?" onConfirm={destroy}>Eliminar sala y crear otra</ConfirmButton>}
         </div>
       </Sheet>
     </>
