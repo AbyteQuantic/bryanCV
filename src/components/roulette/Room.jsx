@@ -3,7 +3,7 @@ import Link from 'next/link';
 import AdminBar from './AdminBar';
 import { Backdrop } from './art';
 import JoinWizard from './JoinWizard';
-import Lobby from './Lobby';
+import Lobby, { MySongs, useSongNotes } from './Lobby';
 import { RegisterPhone } from './PhoneField';
 import Podium from './Podium';
 import Stage, { SpinDock } from './Stage';
@@ -40,7 +40,7 @@ function RoomTab({ room, act, links, notify, onJoin }) {
     <div className={s.lobby}>
       <h1>{room.name}</h1>
       <p>
-        Código <strong className={s.code}>{room.code}</strong>, ronda {room.round}, canciones {room.roundMode === 'global' ? 'de todos' : 'de cada quien'}
+        Código <strong className={s.code}>{room.code}</strong>, ronda {room.round}, canciones {room.mode === 'global' ? 'de todos' : 'de cada quien'}
       </p>
       {!room.me && room.players.length < room.capacity && <Button variant="accent" onClick={onJoin}>Inscribirme a cantar</Button>}
       <ul className={s.people}>
@@ -48,11 +48,12 @@ function RoomTab({ room, act, links, notify, onJoin }) {
           <li key={player.id}>
             <span aria-hidden="true">{player.avatar}</span>
             <span className={s.personName}>{player.name}</span>
-            <small>{[player.isCoAdmin && 'Coadministra', pending.has(player.id) && 'Le falta cantar'].filter(Boolean).join(', ')}</small>
+            <small>{[player.isCoAdmin && 'Coadministra', pending.has(player.id) && 'Le falta cantar', room.outOfSongs.includes(player.id) && 'Sin canciones'].filter(Boolean).join(', ')}</small>
           </li>
         ))}
       </ul>
       {room.me && !room.me.isRegistered && <RegisterPhone act={act} notify={notify} />}
+      {room.me && <MySongs room={room} onEdit={onJoin} />}
       {room.me && (
         <div className={s.sheetStack}>
           <Button variant="quiet" onClick={copyPlace}>Pasar mi lugar a otro celular</Button>
@@ -61,6 +62,22 @@ function RoomTab({ room, act, links, notify, onJoin }) {
       )}
     </div>
   );
+}
+
+function OutOfSongs({ room, onEdit }) {
+  const noteFor = useSongNotes(room);
+  if (!room.me || !room.me.songs.every(noteFor)) return null;
+  return (
+    <p className={s.note}>
+      Ya no te queda ninguna de tus canciones. <button type="button" onClick={onEdit}>Agregar más</button>
+    </p>
+  );
+}
+
+function noticeFor({ turn, me }, mySpin) {
+  if (mySpin) return 'Te toca cantar. Guarda tus canciones y gira la ruleta.';
+  const missesMyVote = turn?.status === 'rating' && turn.voters.includes(me?.id) && !turn.voted.includes(me.id);
+  return missesMyVote ? 'Falta tu voto. Guarda tus canciones y califica.' : null;
 }
 
 function backdropFor(room, tab, step) {
@@ -89,19 +106,16 @@ export default function Room({ status, room, act, links, loadRecords, notify, of
 
   useEffect(() => {
     if (!isLoaded) return;
-    if (lastId.current && !myId) notify('Ya no estás en la lista. Tus canciones siguen aquí si quieres volver');
+    if (lastId.current && !myId) {
+      setJoining(null);
+      notify('Ya no estás en la lista. Tus canciones siguen aquí si quieres volver');
+    }
     lastId.current = myId;
   }, [isLoaded, myId, notify]);
 
   useEffect(() => {
-    if (joining !== 'edit' || !phase || phase === 'lobby') return;
-    setJoining(null);
-    notify('La partida empezó. Juegas con las canciones que ya tenías');
-  }, [joining, phase, notify]);
-
-  useEffect(() => {
-    window.scrollTo({ top: 0 });
-  }, [phase, tab, turnId]);
+    if (!joining) window.scrollTo({ top: 0 });
+  }, [phase, tab, turnId, joining]);
 
   if (status === 'missing') {
     return (
@@ -123,12 +137,16 @@ export default function Room({ status, room, act, links, loadRecords, notify, of
 
   if (isLocked) return <WordGate room={room} act={act} />;
 
+  const revealing = Boolean(room.turn) && reveal.step !== 'done';
+  const mySpin = Boolean(room.me) && room.turn?.status === 'ready' && room.turn.playerId === room.me.id && !revealing;
   const full = room.players.length >= room.capacity;
   const invited = !room.me && !room.isAdmin && !watching && !full;
   if (joining || invited) {
     return (
       <JoinWizard
+        key={joining === 'edit' ? 'edit' : 'join'}
         room={room}
+        notice={noticeFor(room, mySpin)}
         act={act}
         notify={notify}
         onDone={() => setJoining(null)}
@@ -140,8 +158,6 @@ export default function Room({ status, room, act, links, loadRecords, notify, of
     );
   }
 
-  const revealing = Boolean(room.turn) && reveal.step !== 'done';
-  const mySpin = Boolean(room.me) && room.turn?.status === 'ready' && room.turn.playerId === room.me.id && !revealing;
   const join = () => setJoining(room.me ? 'edit' : 'join');
 
   return (
@@ -153,6 +169,9 @@ export default function Room({ status, room, act, links, loadRecords, notify, of
         {room.phase === 'lobby' && <Lobby room={room} act={act} links={links} notify={notify} onJoin={join} />}
         {room.phase === 'finished' && <Podium room={room} act={act} loadRecords={loadRecords} />}
         {room.phase === 'playing' && tab === 'stage' && <Stage room={room} act={act} reveal={reveal} offset={offset} />}
+        {room.phase === 'playing' && tab === 'stage' && !revealing && (!room.turn || room.turn.status === 'closed') && (
+          <OutOfSongs room={room} onEdit={join} />
+        )}
         {room.phase === 'playing' && tab === 'ranking' && (
           <div className={s.finale}>
             <h1>Así van</h1>

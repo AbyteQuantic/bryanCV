@@ -17,9 +17,7 @@ function nextMove(room) {
   }
   const tooFew = !pending.length && players.length < 2 && (!turn || turn.status === 'closed');
   if (tooFew) return { label: 'Faltan inscritos para otra ronda', disabled: true };
-  if (phase === 'finished') {
-    return { label: 'Seguir jugando', action: pending.length ? 'resume' : 'nextRound' };
-  }
+  if (phase === 'finished') return { label: 'Seguir jugando', action: 'resume' };
   if (turn?.status === 'ready') {
     const isMine = room.me?.id === turn.playerId;
     const singer = players.find((player) => player.id === turn.playerId);
@@ -32,7 +30,7 @@ function nextMove(room) {
 }
 
 function ModeSwitch({ room, act }) {
-  const waiting = room.phase === 'playing' && room.roundMode !== room.mode;
+  const hasSong = room.phase === 'playing' && ['singing', 'rating'].includes(room.turn?.status);
   return (
     <fieldset className={s.mode}>
       <legend>¿De dónde sale la canción?</legend>
@@ -45,7 +43,7 @@ function ModeSwitch({ room, act }) {
           <small>{hint}</small>
         </button>
       ))}
-      {waiting && <p>El cambio aplica desde la próxima ronda.</p>}
+      {hasSong && <p>La canción de este turno no cambia. Vale desde el próximo giro.</p>}
     </fieldset>
   );
 }

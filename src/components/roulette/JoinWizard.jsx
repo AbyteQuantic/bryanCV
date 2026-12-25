@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import { LIMITS } from '@library/roulette/game';
 import { AVATARS } from '@library/roulette/validation';
 import { Backdrop } from './art';
+import { useSongNotes } from './Lobby';
 import PickStep from './PickStep';
 import { PhoneField } from './PhoneField';
 import { Button } from './ui';
@@ -14,6 +15,7 @@ import s from './roulette.module.scss';
 const EMPTY = { phone: '', name: '', avatar: AVATARS[0], genres: [], artists: [], songs: [] };
 const STEPS = ['phone', 'name', 'genres', 'artists', 'songs'];
 const FIRST_PICK = STEPS.indexOf('genres');
+const SONGS = STEPS.indexOf('songs');
 
 const findArtists = (term, signal) => searchMusic('artist', term, signal);
 const findSongs = (term, signal) => searchMusic('song', term, signal);
@@ -44,10 +46,15 @@ const saveDraft = (code, draft) => {
   }
 };
 
-export default function JoinWizard({ room, act, notify, onDone, onCancel }) {
+export default function JoinWizard({ room, act, notify, notice, onDone, onCancel }) {
   const editing = room.me;
+  const [firstStep] = useState(() => {
+    if (!editing) return 0;
+    return room.phase === 'lobby' ? FIRST_PICK : SONGS;
+  });
+  const noteFor = useSongNotes(room);
   const [draft, setDraft] = useState(() => (editing ? { ...EMPTY, ...editing } : EMPTY));
-  const [step, setStep] = useState(editing ? FIRST_PICK : 0);
+  const [step, setStep] = useState(firstStep);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -73,7 +80,6 @@ export default function JoinWizard({ room, act, notify, onDone, onCancel }) {
   const current = STEPS[step];
   const isText = current === 'phone' || current === 'name';
   const ready = isText ? draft[current].trim().length >= (current === 'phone' ? 8 : 1) : draft[current].length >= LIMITS.picks;
-  const firstStep = editing ? FIRST_PICK : 0;
   const isLast = step === STEPS.length - 1;
 
   const recognize = async () => {
@@ -122,7 +128,10 @@ export default function JoinWizard({ room, act, notify, onDone, onCancel }) {
     name: ['¿Quién canta?', `Te estás inscribiendo en ${room.name}.`],
     genres: ['Tus 3 géneros', 'Con ellos te sugerimos bandas.'],
     artists: ['Tus 3 bandas o cantantes', 'Con ellos te sugerimos canciones.'],
-    songs: ['Tus canciones', `Escoge de ${LIMITS.picks} a ${LIMITS.maxSongs}. Estas entran a la ruleta.`],
+    songs: [
+      'Tus canciones',
+      `Escoge de ${LIMITS.picks} a ${LIMITS.maxSongs}. ${firstStep === SONGS ? 'Las que ya cantaste no te vuelven a salir.' : 'Estas entran a la ruleta.'}`,
+    ],
   };
 
   const left = LIMITS.picks - (draft[current]?.length ?? 0);
@@ -145,12 +154,15 @@ export default function JoinWizard({ room, act, notify, onDone, onCancel }) {
         >
           <ArrowLeft />
         </button>
-        <div className={s.progress} role="progressbar" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={step + 1} aria-label="Avance de la inscripción">
-          {STEPS.map((id, i) => (
-            <span key={id} data-on={i <= step || undefined} />
-          ))}
-        </div>
+        {firstStep !== SONGS && (
+          <div className={s.progress} role="progressbar" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={step + 1} aria-label="Avance de la inscripción">
+            {STEPS.map((id, i) => (
+              <span key={id} data-on={i <= step || undefined} />
+            ))}
+          </div>
+        )}
       </header>
+      {notice && <p className={s.notice} role="status">{notice}</p>}
 
       <AnimatePresence mode="wait" initial={false}>
         <motion.div key={current} initial={{ x: 36, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: -36, opacity: 0 }} transition={{ duration: 0.2 }}>
@@ -180,7 +192,7 @@ export default function JoinWizard({ room, act, notify, onDone, onCancel }) {
             <PickStep kind="artists" min={LIMITS.picks} picked={draft.artists} onChange={(list) => change({ artists: list })} search={findArtists} suggest={artistIdeas} placeholder="Busca una banda o cantante" suggestTitle="Por tus géneros" makeCustom={customArtist} />
           )}
           {current === 'songs' && (
-            <PickStep kind="songs" min={LIMITS.picks} max={LIMITS.maxSongs} picked={draft.songs} onChange={(list) => change({ songs: list })} search={findSongs} suggest={songIdeas} placeholder="Busca una canción" suggestTitle="De tus bandas" makeCustom={customSong} />
+            <PickStep kind="songs" min={LIMITS.picks} max={LIMITS.maxSongs} picked={draft.songs} onChange={(list) => change({ songs: list })} search={findSongs} suggest={songIdeas} placeholder="Busca una canción" suggestTitle="De tus bandas" makeCustom={customSong} noteFor={noteFor} />
           )}
         </motion.div>
       </AnimatePresence>

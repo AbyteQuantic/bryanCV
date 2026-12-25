@@ -17,8 +17,8 @@ function CustomPick({ query }) {
   );
 }
 
-function Choice({ kind, item }) {
-  if (kind === 'songs') return <SongLine song={item} size={52} />;
+function Choice({ kind, item, note }) {
+  if (kind === 'songs') return <SongLine song={item} size={52} note={note} />;
   if (kind === 'genres') return <GenreTile genre={item} />;
   return (
     <>
@@ -28,7 +28,7 @@ function Choice({ kind, item }) {
   );
 }
 
-export default function PickStep({ kind, min, max = min, picked, onChange, search, suggest, placeholder, suggestTitle, makeCustom }) {
+export default function PickStep({ kind, min, max = min, picked, onChange, search, suggest, placeholder, suggestTitle, makeCustom, noteFor }) {
   const [term, setTerm] = useState('');
   const [found, setFound] = useState({ state: 'idle', items: [] });
   const [ideas, setIdeas] = useState([]);
@@ -134,7 +134,7 @@ export default function PickStep({ kind, min, max = min, picked, onChange, searc
                 {item === custom ? (
                   <CustomPick query={query} />
                 ) : (
-                  <Choice kind={kind} item={item} />
+                  <Choice kind={kind} item={item} note={noteFor?.(item)} />
                 )}
                 <span className={s.mark} aria-hidden="true">{isPicked(item) ? <Check size={16} /> : <Plus size={16} />}</span>
               </button>

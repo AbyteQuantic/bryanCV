@@ -30,7 +30,7 @@ const newPlayer = (id, random) => {
 
 const hostMoves = {
   lobby: ['start'],
-  playing: ['spin', 'spinSong', 'finishSinging', 'closeVoting', 'nextRound', 'finish'],
+  playing: ['spin', 'spinSong', 'finishSinging', 'closeVoting', 'skip', 'nextRound', 'finish'],
   finished: ['resume', 'nextRound'],
 };
 
@@ -42,6 +42,10 @@ function checkRoom(room) {
   if (room.turn) assert.ok(ids.includes(room.turn.playerId), 'the singer is in the room');
   const sung = room.history.map((entry) => `${entry.round}:${entry.playerId}`);
   assert.equal(new Set(sung).size, sung.length, 'one song per person and round');
+  const songs = room.history.map((entry) => `${entry.playerId}:${entry.song.id}`);
+  assert.equal(new Set(songs).size, songs.length, 'nobody repeats a song');
+  const ledger = g.songLedger(room.history, null);
+  assert.ok(room.history.every((entry) => ledger.timesSung(entry.song) <= 2), 'a song is sung twice at most');
   for (const row of g.ranking(room)) assert.ok(row.score === null || (row.score >= 1 && row.score <= 5));
   g.publicView(room, { playerId: ids[0], isAdmin: true });
 }
@@ -57,6 +61,10 @@ test('random matches never break the rules nor leave the host without a move', (
     const turnId = () => room.turn?.id;
     const moves = {
       join: () => g.joinRoom(room, newPlayer(`p${++ids}`, random)),
+      edit: () => {
+        const { id, songs } = newPlayer(anyone(), random);
+        return id ? g.updatePicks(room, id, { songs }, random) : null;
+      },
       remove: () => g.removePlayer(room, anyone()),
       start: () => g.startGame(room),
       spin: () => g.spin(room, { previousTurnId: turnId() ?? null, turnId: `t${++turns}`, now, random }),
@@ -67,7 +75,7 @@ test('random matches never break the rules nor leave the host without a move', (
       changeSong: () => g.changeSong(room, { turnId: turnId(), now, random }),
       wildcard: () => g.changeSong(room, { turnId: turnId(), now, random, byPlayerId: room.turn?.playerId }),
       skip: () => g.skipTurn(room, { turnId: turnId() }),
-      mode: () => g.updateSettings(room, { mode: random() < 0.5 ? 'personal' : 'global' }),
+      mode: () => g.updateSettings(room, { mode: random() < 0.5 ? 'personal' : 'global' }, random),
       nextRound: () => g.nextRound(room),
       finish: () => g.finishGame(room),
       resume: () => g.resumeGame(room),
@@ -91,6 +99,12 @@ test('random matches never break the rules nor leave the host without a move', (
       checkRoom(room);
       if (room.players.length >= g.LIMITS.minPlayers) {
         const open = hostMoves[room.phase].some((name) => attempt(name));
+        const between = room.phase === 'playing' && (!room.turn || room.turn.status === 'closed');
+        const isFree = (id, song) => g.songLedger(room.history, id).statusOf(song) === 'free';
+        const songs = room.players.flatMap((player) => player.songs);
+        if (between && room.players.some(({ id }) => songs.some((song) => isFree(id, song)))) {
+          assert.ok(attempt('spin') || attempt('nextRound'), `the match cannot go on (seed ${seed}, step ${step})`);
+        }
         assert.ok(open, `the host is stuck in ${room.phase} (seed ${seed}, step ${step})`);
       }
     }
