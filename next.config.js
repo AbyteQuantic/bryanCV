@@ -19,34 +19,6 @@ const nextConfig = {
     // prependData: `@import "./styles/variables.scss";`,
   },
   
-  webpack: (config, { buildId, dev, isServer, defaultLoaders, webpack }) => {
-    if (dev) {
-      config.watchOptions = {
-        poll: 1000,
-        aggregateTimeout: 300,
-        ignored: ['**/node_modules/**', '**/.git/**', '**/.next/**'],
-      };
-    }
-    
-    config.resolve.alias = {
-      ...config.resolve.alias,
-      '@': path.resolve(__dirname, './src'),
-      '@components': path.resolve(__dirname, './src/components'),
-      '@styles': path.resolve(__dirname, './styles'),
-      '@public': path.resolve(__dirname, './public'),
-    };
-    
-    if (!isServer) {
-      config.resolve.fallback = {
-        ...config.resolve.fallback,
-        fs: false,
-        path: false,
-      };
-    }
-    
-    return config;
-  },
-  
   async headers() {
     return [
       {
@@ -91,5 +63,4 @@ const nextConfig = {
   // output: 'standalone', // Para Docker deployments
 };
 
-const path = require('path');
 module.exports = nextConfig;

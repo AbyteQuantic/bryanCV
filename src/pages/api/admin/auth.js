@@ -1,4 +1,4 @@
-import { serialize } from 'cookie';
+import { stringifySetCookie } from 'cookie';
 
 export default function handler(req, res) {
   if (req.method !== 'POST') {
@@ -23,7 +23,9 @@ export default function handler(req, res) {
 
   res.setHeader(
     'Set-Cookie',
-    serialize('admin_session', token, {
+    stringifySetCookie({
+      name: 'admin_session',
+      value: token,
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',

@@ -1,5 +1,4 @@
-# Usar la imagen oficial de Node.js en la versión 18.20.1 como base
-FROM node:18.20.1
+FROM node:24
 
 # Establecer el directorio de trabajo dentro del contenedor
 WORKDIR /app
