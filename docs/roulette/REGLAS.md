@@ -8,8 +8,8 @@ El motor está en `src/lib/roulette/game.js`; sus pruebas y las de permisos, en 
 ## Sala e inscripción
 
 1. El administrador define el cupo (2 a 30) y lo puede cambiar después, nunca por debajo de los inscritos.
-2. Comparte un link por WhatsApp. Cada persona escoge 3 géneros, 3 bandas y de 3 a 15 canciones. Los géneros
-   sugieren bandas y las bandas sugieren canciones; en el sorteo solo entran las canciones.
+2. Comparte un link por WhatsApp o muestra el código QR, que lleva al mismo link. Cada persona escoge
+   3 géneros, 3 bandas y de 3 a 15 canciones. Los géneros sugieren bandas y las bandas sugieren canciones; en el sorteo solo entran las canciones.
 3. La inscripción cuenta cuando está completa. Solo entonces ocupa cupo, entra a los turnos y vota.
 4. El administrador también puede inscribirse; ocupa un cupo.
 5. Para entrar o mirar hace falta la palabra de la reunión. El administrador la define al crear la sala y
@@ -26,7 +26,8 @@ El motor está en `src/lib/roulette/game.js`; sus pruebas y las de permisos, en 
    por ella si no puede hacerlo. Todos ven las dos ruletas parar al mismo tiempo.
 8. Con 3 o más participantes, quien cerró una ronda no abre la siguiente.
 9. Saltar a alguien lo manda al final de la ronda. Si se le salta otra vez, no canta en esa ronda.
-10. Quien llega tarde queda al final de la ronda actual. Si ya no quedan turnos pendientes, entra en la siguiente.
+10. Quien llega tarde queda al final de la ronda actual, también si se inscribe mientras canta la última persona.
+    Si la ronda ya terminó, entra en la siguiente. La inscripción le dice en cuál ronda canta y desde cuándo vota.
 11. No hay número fijo de rondas: el administrador abre otra o termina. Si termina a mitad de ronda,
     cuentan los turnos ya cerrados, y puede retomar.
 

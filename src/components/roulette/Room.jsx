@@ -74,9 +74,19 @@ function OutOfSongs({ room, onEdit }) {
   );
 }
 
-function noticeFor({ turn, me }, mySpin) {
+function lateNotice({ phase, round, isRoundOpen }) {
+  if (phase === 'lobby') return null;
+  if (phase === 'finished') return 'Esta partida ya terminó. Si siguen jugando, tú también cantas.';
+  return isRoundOpen
+    ? `Van en la ronda ${round}. Apenas te inscribas, quedas al final de esta ronda y votas desde la próxima canción.`
+    : `La ronda ${round} ya terminó. Cantas y votas desde la ronda ${round + 1}.`;
+}
+
+function noticeFor(room, mySpin) {
+  const { turn, me } = room;
+  if (!me) return lateNotice(room);
   if (mySpin) return 'Te toca cantar. Guarda tus canciones y gira la ruleta.';
-  const missesMyVote = turn?.status === 'rating' && turn.voters.includes(me?.id) && !turn.voted.includes(me.id);
+  const missesMyVote = turn?.status === 'rating' && turn.voters.includes(me.id) && !turn.voted.includes(me.id);
   return missesMyVote ? 'Falta tu voto. Guarda tus canciones y califica.' : null;
 }
 
@@ -168,6 +178,9 @@ export default function Room({ status, room, act, links, loadRecords, notify, of
         {room.phase === 'playing' && <Tabs tab={tab} onChange={setTab} />}
         {room.phase === 'lobby' && <Lobby room={room} act={act} links={links} notify={notify} onJoin={join} />}
         {room.phase === 'finished' && <Podium room={room} act={act} loadRecords={loadRecords} />}
+        {room.phase === 'playing' && !room.me && !room.isAdmin && full && (
+          <p className={s.note}>La sala está llena, así que solo puedes mirar. Para cantar, pide que amplíen el cupo.</p>
+        )}
         {room.phase === 'playing' && tab === 'stage' && <Stage room={room} act={act} reveal={reveal} offset={offset} />}
         {room.phase === 'playing' && tab === 'stage' && !revealing && (!room.turn || room.turn.status === 'closed') && (
           <OutOfSongs room={room} onEdit={join} />

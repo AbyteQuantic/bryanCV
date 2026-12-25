@@ -102,12 +102,10 @@ export function joinRoom(room, player) {
   );
   if (sameName) fail('Ya hay alguien con ese nombre. Agrega una inicial');
 
-  const roundStillOpen =
-    room.phase !== 'lobby' && room.pending.length + room.deferred.length > 0;
   return {
     ...room,
     players: [...room.players, player],
-    deferred: roundStillOpen ? [...room.deferred, player.id] : room.deferred,
+    deferred: isRoundOpen(room) ? [...room.deferred, player.id] : room.deferred,
   };
 }
 
@@ -199,6 +197,9 @@ export const restartMatch = (room) => ({ ...room, ...freshMatch() });
 export const clearRoom = (room) => ({ ...room, ...freshMatch(), players: [], coAdmins: [] });
 
 const isTurnOpen = (room) => Boolean(room.turn) && room.turn.status !== 'closed';
+
+const isRoundOpen = (room) =>
+  room.phase !== 'lobby' && (room.pending.length + room.deferred.length > 0 || isTurnOpen(room));
 
 function requireOpenTurn(room, turnId) {
   if (!room.turn || room.turn.id !== turnId) fail('Ese turno ya pasó');
@@ -447,6 +448,7 @@ export function publicView(room, { playerId = null, isAdmin = false, isHost = fa
     mode: room.mode,
     round: room.round,
     roundMode: room.mode,
+    isRoundOpen: isRoundOpen(room),
     pending: canSing,
     outOfSongs: waiting.filter((id) => !canSing.includes(id)),
     players: room.players.map(({ id, name, avatar, genres, artists }) => ({
