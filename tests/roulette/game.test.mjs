@@ -63,16 +63,20 @@ test('whoever closed a round does not open the next one', () => {
   }
 });
 
-test('personal mode sings the three own songs before repeating', () => {
-  let room = g.startGame(roomWith(['a', 'b', 'c']));
-  room = playRound(g.nextRound(playRound(g.nextRound(playRound(room)))));
+const playRounds = (room, total) => {
+  let current = playRound(room);
+  for (let round = 1; round < total; round += 1) current = playRound(g.nextRound(current));
+  return current;
+};
+const withPicks = (room, id, ids) => g.updatePicks(room, id, { ...player(id, ids) });
+
+test('personal mode sings the own songs first, then borrows, and nobody repeats', () => {
+  const room = playRounds(g.startGame(roomWith(['a', 'b', 'c'])), 4);
   for (const id of ['a', 'b', 'c']) {
-    const own = room.history.filter((h) => h.playerId === id).map((h) => h.song.id);
-    assert.deepEqual(own.sort(), [`${id}1`, `${id}2`, `${id}3`]);
+    const sung = room.history.filter((h) => h.playerId === id).map((h) => h.song.id);
+    assert.deepEqual(sung.slice(0, 3).sort(), [`${id}1`, `${id}2`, `${id}3`]);
+    assert.notEqual(sung[3][0], id);
   }
-  const last = room.history.at(-1);
-  const fourth = playRound(g.nextRound(room)).history.slice(9).find((h) => h.playerId === last.playerId);
-  assert.notEqual(fourth.song.id, last.song.id);
 });
 
 test('fifteen songs last fifteen rounds without repeating', () => {
@@ -86,24 +90,102 @@ test('fifteen songs last fifteen rounds without repeating', () => {
   assert.deepEqual(own.sort(), fifteen);
 });
 
-test('global mode uses the whole bag once, shared songs count once, then restarts', () => {
+test('a song is sung twice at most, by different people, and then new ones are needed', () => {
   const shared = ['s1', 's2', 's3'];
-  let room = g.updateSettings(roomWith([player('a', shared), player('b', shared)]), { mode: 'global' });
-  room = playRound(g.nextRound(playRound(g.startGame(room))));
-  const ids = room.history.map((h) => h.song.id);
-  assert.deepEqual(ids.slice(0, 3).sort(), shared);
-  assert.notEqual(ids[3], ids[2]);
+  for (const mode of ['personal', 'global']) {
+    const lobby = g.updateSettings(roomWith([player('a', shared), player('b', shared)]), { mode });
+    const room = playRounds(g.startGame(lobby), 3);
+    const pairs = room.history.map((h) => `${h.playerId}:${h.song.id}`);
+    assert.equal(new Set(pairs).size, 6);
+    if (mode === 'global') assert.deepEqual(room.history.slice(0, 3).map((h) => h.song.id).sort(), shared);
+
+    assert.throws(() => g.nextRound(room), /Se acabaron las canciones/);
+    assert.equal(g.finishGame(room).phase, 'finished');
+    const fed = g.nextRound(withPicks(room, 'a', [...shared, 'new']));
+    assert.equal(spin(fed).turn.song.id, 'new');
+    assert.equal(playRound(fed).history.length, 8);
+  }
 });
 
-test('the switch waits for the next round once somebody sang', () => {
-  const lobby = g.startGame(roomWith(['a', 'b', 'c']));
-  assert.equal(g.updateSettings(lobby, { mode: 'global' }).roundMode, 'global');
-  const midRound = g.updateSettings(rate(spin(lobby), 3), { mode: 'global' });
-  assert.equal(midRound.roundMode, 'personal');
-  assert.equal(g.nextRound(playRound(midRound)).roundMode, 'global');
-  const spun = spin(lobby);
-  const skipped = g.skipTurn(spun, { turnId: spun.turn.id });
-  assert.equal(g.updateSettings(skipped, { mode: 'global' }).roundMode, 'personal');
+test('a third person is never offered a song that was already repeated', () => {
+  const shared = ['s1', 's2', 's3'];
+  const started = g.startGame(roomWith(['a', 'b', 'c'].map((id) => player(id, shared))));
+  const entry = (id, playerId) => ({ id, round: 1, playerId, song: song('s1'), stars: 0, votes: 0 });
+  const room = { ...started, pending: ['c'], history: [entry('x', 'a'), entry('y', 'b')] };
+  assert.deepEqual(drawSinger(room).turn.options.map((o) => o.id).sort(), ['s2', 's3']);
+});
+
+test('one person without songs does not block the round for the others', () => {
+  const started = g.startGame(roomWith(['a', 'b', 'c']));
+  const sungByC = ['a', 'b', 'c'].flatMap((id) => [1, 2, 3].map((n) => ({
+    id: `${id}${n}`, round: 1, playerId: 'c', song: song(`${id}${n}`), stars: 0, votes: 0,
+  })));
+  const room = { ...started, pending: ['c'], history: sungByC };
+  assert.throws(() => drawSinger(room), /Se acabaron/);
+  assert.deepEqual(g.publicView(room).pending, []);
+  assert.deepEqual(g.publicView(room).outOfSongs, ['c']);
+  const next = g.nextRound(room);
+  for (let i = 0; i < 20; i += 1) assert.notEqual(drawSinger(next).turn.playerId, 'c');
+});
+
+test('a discarded song does not come back from somebody else\'s album', () => {
+  const besame = (id) => ({ id, title: 'Bésame', artist: 'R', art: null });
+  const own = (id, songs) => ({ ...player(id), songs });
+  const lobby = roomWith([own('a', [besame('x1'), song('n1'), song('n2')]), own('b', [besame('x2'), song('m1'), song('m2')])]);
+  let room = { ...g.startGame(lobby), pending: ['a'] };
+  room = spin(room);
+  const titles = [room.turn.song.title];
+  for (let i = 0; i < 4; i += 1) {
+    room = g.changeSong(room, { turnId: room.turn.id, now: 0, random: Math.random });
+    titles.push(room.turn.song.title);
+  }
+  assert.equal(new Set(titles).size, 5);
+  assert.throws(() => g.changeSong(room, { turnId: room.turn.id, now: 0, random: Math.random }), /No queda otra/);
+});
+
+test('in global mode anybody\'s edit refreshes the open wheel', () => {
+  const ready = drawSinger(g.startGame(g.updateSettings(roomWith(['a', 'b']), { mode: 'global' })));
+  const other = ready.turn.playerId === 'a' ? 'b' : 'a';
+  assert.ok(withPicks(ready, other, ['n1', 'n2', 'n3']).turn.options.some((o) => o.id === 'n1'));
+});
+
+test('the same song from another album counts as the same song', () => {
+  const version = (id) => ({ id, title: id === 'x1' ? 'Bésame' : 'besame ', artist: 'Ricardo Montaner', art: null });
+  const ledger = g.songLedger([{ playerId: 'a', song: version('x1') }], 'a');
+  assert.equal(ledger.statusOf(version('x2')), 'mine');
+  assert.equal(ledger.statusOf(song('other')), 'free');
+});
+
+test('the switch works at any moment, and the song already drawn stays', () => {
+  const owners = (room) => new Set(room.turn.options.map((o) => o.id[0]));
+  const ready = drawSinger(g.startGame(roomWith(['a', 'b', 'c'])));
+  const global = g.updateSettings(ready, { mode: 'global' });
+  assert.equal(global.turn.id, ready.turn.id);
+  assert.equal(owners(global).size, 3);
+  assert.deepEqual([...owners(g.updateSettings(global, { mode: 'personal' }))], [ready.turn.playerId]);
+
+  const singing = spin(g.startGame(roomWith(['a', 'b', 'c'])));
+  const changed = g.updateSettings(singing, { mode: 'global' });
+  assert.deepEqual(changed.turn, singing.turn);
+  assert.equal(owners(drawSinger(rate(changed, 3))).size, 3);
+});
+
+test('songs can be added and removed during the match', () => {
+  const ready = drawSinger(g.startGame(roomWith(['a', 'b', 'c'])));
+  const singer = ready.turn.playerId;
+  const other = ready.players.find((p) => p.id !== singer).id;
+  const edited = withPicks(ready, singer, ['n1', 'n2', 'n3', 'n4']);
+  assert.deepEqual(edited.turn.options.map((o) => o.id).sort(), ['n1', 'n2', 'n3', 'n4']);
+  assert.deepEqual(withPicks(ready, other, ['n1', 'n2', 'n3']).turn, ready.turn);
+
+  const singing = g.spinSong(ready, { turnId: ready.turn.id, now: 0, random: Math.random });
+  const swapped = withPicks(singing, singer, ['n1', 'n2', 'n3']);
+  assert.deepEqual(swapped.turn, singing.turn);
+
+  const sung = rate(singing, 4).history[0].song.id;
+  const back = withPicks(rate(swapped, 4), singer, [sung, 'n1', 'n2']);
+  const songs = playRounds(back, 3).history.filter((h) => h.playerId === singer).map((h) => h.song.id);
+  assert.deepEqual(songs.sort(), [sung, 'n1', 'n2'].sort());
 });
 
 test('a double tap cannot spin twice', () => {
@@ -156,7 +238,8 @@ test('one wildcard per match; the rejected song does not come back', () => {
   assert.throws(() => g.changeSong(changed, again), /comodín/);
   const byAdmin = g.changeSong(changed, { turnId, random: Math.random });
   assert.equal(new Set([first.id, changed.turn.song.id, byAdmin.turn.song.id]).size, 3);
-  assert.ok(g.changeSong(byAdmin, { turnId, random: Math.random }).turn.song);
+  const borrowed = g.changeSong(byAdmin, { turnId, random: Math.random });
+  assert.equal(borrowed.turn.song.id[0], voters[0]);
 });
 
 test('a skipped singer goes last; skipped twice sits the round out', () => {

@@ -104,7 +104,7 @@ function SongCard({ room, turn, players, mine }) {
               <ArtistPhoto name={turn.song.artist} size={28} /> <span>{turn.song.artist}</span>
             </p>
           )}
-          {room.roundMode === 'global' && others.length > 0 && !turn.proposers.includes(turn.playerId) && (
+          {others.length > 0 && !turn.proposers.includes(turn.playerId) && (
             <small>La propuso {others.join(' y ')}</small>
           )}
         </div>
@@ -155,6 +155,7 @@ export function SpinDock({ room, act }) {
 function SingerWheel({ room, players, reveal }) {
   const { turn } = room;
   const waiting = room.pending.map((id) => players.get(id)).filter(Boolean);
+  const outOfSongs = room.outOfSongs.map((id) => players.get(id)?.name).filter(Boolean);
   const entries = turn ? turn.candidates.map((id) => players.get(id)).filter(Boolean) : waiting;
   return (
     <div className={s.stage}>
@@ -167,6 +168,7 @@ function SingerWheel({ room, players, reveal }) {
           {entries.length
             ? `${entries.length === 1 ? 'Falta 1 persona' : `Faltan ${entries.length} personas`} por cantar. ${room.isAdmin ? 'Sortea cuando estén listos.' : 'Atentos al sorteo.'}`
             : 'Ya cantaron todos en esta ronda.'}
+          {outOfSongs.length > 0 && ` Sin canciones: ${outOfSongs.join(', ')}. Para seguir cantando, agreguen más en “Sala”.`}
         </p>
       )}
     </div>
@@ -175,6 +177,13 @@ function SingerWheel({ room, players, reveal }) {
 
 function SongWheel({ room, reveal, mine, singer }) {
   const { turn } = room;
+  if (!turn.options.length) {
+    return (
+      <p className={s.note}>
+        No quedan canciones para {mine ? 'ti' : singer?.name}. Agreguen una en “Sala” o salten el turno.
+      </p>
+    );
+  }
   const spinning = reveal.step === 'song';
   const waitingText = mine ? 'Gira la ruleta para saber qué cantas.' : `${singer?.name} va a girar la ruleta.`;
   return (

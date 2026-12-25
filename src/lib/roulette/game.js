@@ -4,6 +4,7 @@ export const LIMITS = {
   picks: 3,
   maxSongs: 15,
   wheelSongs: 15,
+  timesPerSong: 2,
   ratingMs: 45_000,
 };
 
@@ -23,6 +24,26 @@ const fail = (message, status) => {
 
 const without = (list, id) => list.filter((item) => item !== id);
 const pick = (list, random) => list[Math.floor(random() * list.length)];
+
+const plain = (text) =>
+  (text ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+const songKey = (song) => `${plain(song.title)}|${plain(song.artist)}`;
+
+export function songLedger(history, playerId) {
+  const times = new Map();
+  const mine = new Set();
+  history.forEach((entry) => {
+    const key = songKey(entry.song);
+    times.set(key, (times.get(key) ?? 0) + 1);
+    if (entry.playerId === playerId) mine.add(key);
+  });
+  const timesSung = (song) => times.get(songKey(song)) ?? 0;
+  const statusOf = (song) => {
+    if (mine.has(songKey(song))) return 'mine';
+    return timesSung(song) >= LIMITS.timesPerSong ? 'spent' : 'free';
+  };
+  return { timesSung, statusOf };
+}
 
 export const findPlayer = (room, id) => room.players.find((player) => player.id === id) || null;
 
@@ -47,7 +68,6 @@ const freshMatch = () => ({
   matchAt: null,
   phase: 'lobby',
   round: 0,
-  roundMode: null,
   pending: [],
   deferred: [],
   skipped: [],
@@ -56,15 +76,18 @@ const freshMatch = () => ({
   wildcards: [],
 });
 
-export function updateSettings(room, { capacity, mode, word }) {
+export function updateSettings(room, { capacity, mode, word }, random = Math.random) {
   if (capacity !== undefined && capacity < room.players.length) {
     fail(`Ya hay ${room.players.length} personas inscritas`);
   }
   const next = { ...room, capacity: capacity ?? room.capacity, mode: mode ?? room.mode, word: word ?? room.word };
-  return next.phase === 'playing' && !roundHasStarted(next) && !next.skipped.length
-    ? { ...next, roundMode: next.mode }
-    : next;
+  return next.mode === room.mode ? next : refreshWheel(next, random);
 }
+
+const refreshWheel = (room, random) =>
+  room.turn?.status === 'ready'
+    ? { ...room, turn: { ...room.turn, options: songOptions(room, room.turn.playerId, [], random) } }
+    : room;
 
 const roundHasStarted = (room) =>
   room.turn?.round === room.round || room.history.some((entry) => entry.round === room.round);
@@ -111,9 +134,11 @@ export function setCoAdmin(room, playerId, isCoAdmin) {
   return { ...room, coAdmins: isCoAdmin ? [...others, playerId] : others };
 }
 
-export function updatePicks(room, playerId, picks) {
-  if (room.phase !== 'lobby') fail('La partida ya empezó: las canciones quedaron fijas');
-  return changePlayer(room, playerId, picks);
+export function updatePicks(room, playerId, picks, random = Math.random) {
+  const next = changePlayer(room, playerId, picks);
+  const { mode, turn } = next;
+  const changesWheel = mode === MODES.global || turn?.playerId === playerId || !turn?.options?.length;
+  return changesWheel ? refreshWheel(next, random) : next;
 }
 
 export function removePlayer(room, playerId) {
@@ -140,7 +165,8 @@ export function startGame(room, { matchId = null, now = null } = {}) {
 export function nextRound(room) {
   if (room.phase === 'lobby') fail('La partida no ha empezado');
   if (isTurnOpen(room)) fail('Todavía hay alguien cantando');
-  if (room.pending.length + room.deferred.length > 0) fail('Faltan personas por cantar en esta ronda');
+  if (withSongs(room, [...room.pending, ...room.deferred]).length) fail('Faltan personas por cantar en esta ronda');
+  if (!withSongs(room, room.players.map((player) => player.id)).length) fail(NO_SONGS);
   return openRound({ ...room, phase: 'playing' });
 }
 
@@ -151,7 +177,6 @@ function openRound(room) {
   return {
     ...room,
     round: room.round + 1,
-    roundMode: room.mode,
     pending: room.players.map((player) => player.id),
     deferred: [],
     skipped: [],
@@ -186,8 +211,11 @@ export function spin(room, { previousTurnId, turnId, now, random }) {
   if (isTurnOpen(room)) fail('Todavía hay alguien cantando');
   if ((room.turn?.id ?? null) !== (previousTurnId ?? null)) fail('La ruleta ya giró');
 
-  const playerId = drawPlayer(room, random);
-  if (!playerId) fail('Ya cantaron todos en esta ronda');
+  if (!room.pending.length && !room.deferred.length) fail('Ya cantaron todos en esta ronda');
+  const pending = withSongs(room, room.pending);
+  const candidates = pending.length ? pending : withSongs(room, room.deferred);
+  if (!candidates.length) fail(NO_SONGS);
+  const playerId = pending.length ? drawPlayer(room, pending, random) : candidates[0];
 
   return {
     ...room,
@@ -203,7 +231,7 @@ export function spin(room, { previousTurnId, turnId, now, random }) {
       draw: 0,
       rejected: [],
       status: 'ready',
-      candidates: room.pending.length ? room.pending : room.deferred,
+      candidates,
       voters: [],
       votes: {},
       startedAt: now,
@@ -217,9 +245,11 @@ export function spinSong(room, { turnId, now, random, byPlayerId = null }) {
   if (turn.status !== 'ready') fail('La ruleta ya giró');
   if (byPlayerId && turn.playerId !== byPlayerId) fail('Gira quien tiene el turno', 403);
 
-  const inRoom = new Set(room.players.flatMap((player) => player.songs).map((song) => song.id));
-  const stillHere = turn.options.filter((song) => inRoom.has(song.id));
+  const { statusOf } = songLedger(room.history, turn.playerId);
+  const inRoom = songKeys(room);
+  const stillHere = turn.options.filter((song) => inRoom.has(songKey(song)) && statusOf(song) === 'free');
   const options = stillHere.length ? stillHere : songOptions(room, turn.playerId, [], random);
+  if (!options.length) fail('No quedan canciones para este turno. Agreguen una o salten el turno');
   return {
     ...room,
     turn: {
@@ -234,28 +264,46 @@ export function spinSong(room, { turnId, now, random, byPlayerId = null }) {
   };
 }
 
-function drawPlayer(room, random) {
-  if (!room.pending.length) return room.deferred[0] ?? null;
+function drawPlayer(room, pending, random) {
   const last = room.history.at(-1)?.playerId;
   const opensRound = !roundHasStarted(room);
-  const rested = opensRound && room.players.length >= 3 ? without(room.pending, last) : room.pending;
-  return pick(rested.length ? rested : room.pending, random);
+  const rested = opensRound && room.players.length >= 3 ? without(pending, last) : pending;
+  return pick(rested.length ? rested : pending, random);
+}
+
+const NO_SONGS = 'Se acabaron las canciones. Agreguen más en “Sala” o termina la partida';
+
+const songKeys = (room) => new Set(room.players.flatMap((player) => player.songs).map(songKey));
+
+function withSongs(room, ids) {
+  const sung = room.history.map((entry) => ({ playerId: entry.playerId, key: songKey(entry.song) }));
+  const open = [...songKeys(room)].filter(
+    (key) => sung.filter((entry) => entry.key === key).length < LIMITS.timesPerSong
+  );
+  return ids.filter((id) => {
+    const mine = new Set(sung.filter((entry) => entry.playerId === id).map((entry) => entry.key));
+    return open.some((key) => !mine.has(key));
+  });
+}
+
+function availableSongs(room, playerId, rejected) {
+  const { statusOf } = songLedger(room.history, playerId);
+  const rejectedKeys = new Set(rejected);
+  const availableFrom = (owners) =>
+    [...new Map(owners.flatMap((owner) => owner.songs).map((song) => [songKey(song), song])).values()].filter(
+      (song) => statusOf(song) === 'free' && !rejectedKeys.has(songKey(song))
+    );
+  const own = room.mode === MODES.personal ? availableFrom([findPlayer(room, playerId)]) : [];
+  return own.length ? own : availableFrom(room.players);
 }
 
 function songOptions(room, playerId, rejected, random) {
-  const personal = room.roundMode === MODES.personal;
-  const owners = personal ? [findPlayer(room, playerId)] : room.players;
-  const bag = [...new Map(owners.flatMap((owner) => owner.songs).map((song) => [song.id, song])).values()];
-  const sung = room.history
-    .filter((entry) => !personal || entry.playerId === playerId)
-    .map((entry) => entry.song.id);
-
-  const available = bag.filter((song) => !rejected.includes(song.id));
-  const pool = available.length ? available : bag;
-  const timesSung = (song) => sung.filter((id) => id === song.id).length;
-  const fewest = Math.min(...pool.map(timesSung));
-  const leastSung = pool.filter((song) => timesSung(song) === fewest);
-  const notJustSung = leastSung.filter((song) => song.id !== sung.at(-1));
+  const songs = availableSongs(room, playerId, rejected);
+  const { timesSung } = songLedger(room.history, playerId);
+  const fewest = Math.min(...songs.map(timesSung));
+  const leastSung = songs.filter((song) => timesSung(song) === fewest);
+  const last = room.history.at(-1)?.song;
+  const notJustSung = leastSung.filter((song) => !last || songKey(song) !== songKey(last));
   return sample(notJustSung.length ? notJustSung : leastSung, LIMITS.wheelSongs, random);
 }
 
@@ -275,8 +323,9 @@ export function changeSong(room, { turnId, now, random, byPlayerId = null }) {
     if (turn.playerId !== byPlayerId) fail('Solo quien canta puede usar su comodín', 403);
     if (room.wildcards.includes(byPlayerId)) fail('Ya usaste tu comodín en esta partida');
   }
-  const rejected = [...turn.rejected, turn.song.id];
+  const rejected = [...turn.rejected, songKey(turn.song)];
   const options = songOptions(room, turn.playerId, rejected, random);
+  if (!options.length) fail('No queda otra canción para cambiarla');
   return {
     ...room,
     wildcards: byPlayerId ? [...room.wildcards, byPlayerId] : room.wildcards,
@@ -382,8 +431,10 @@ export const lockedView = (room) => ({ v: room.v, code: room.code, name: room.na
 export function publicView(room, { playerId = null, isAdmin = false, isHost = false } = {}) {
   const me = playerId ? findPlayer(room, playerId) : null;
   const { turn } = room;
+  const waiting = [...room.pending, ...room.deferred];
+  const canSing = room.phase === 'lobby' ? waiting : withSongs(room, waiting);
   const proposers = turn?.song
-    ? room.players.filter((player) => player.songs.some((song) => song.id === turn.song.id)).map((p) => p.id)
+    ? room.players.filter((player) => player.songs.some((song) => songKey(song) === songKey(turn.song))).map((p) => p.id)
     : [];
   const result = turn?.status === 'closed' ? room.history.find((entry) => entry.id === turn.id) : null;
 
@@ -395,8 +446,9 @@ export function publicView(room, { playerId = null, isAdmin = false, isHost = fa
     phase: room.phase,
     mode: room.mode,
     round: room.round,
-    roundMode: room.roundMode,
-    pending: [...room.pending, ...room.deferred],
+    roundMode: room.mode,
+    pending: canSing,
+    outOfSongs: waiting.filter((id) => !canSing.includes(id)),
     players: room.players.map(({ id, name, avatar, genres, artists }) => ({
       id,
       name,

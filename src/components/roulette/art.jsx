@@ -52,13 +52,13 @@ export function GenreTile({ genre, children }) {
   );
 }
 
-export function SongLine({ song, size = 48, children }) {
+export function SongLine({ song, size = 48, note = null, children }) {
   return (
     <>
       <Cover song={song} size={size} />
       <span className={s.resultText}>
         <strong>{song.title}</strong>
-        {children ?? (song.artist && <small>{song.artist}</small>)}
+        {children ?? ((note || song.artist) && <small>{[note, song.artist].filter(Boolean).join('. ')}</small>)}
       </span>
     </>
   );

@@ -11,7 +11,7 @@ const ACTIONS = {
   },
   updatePicks: {
     who: 'player',
-    run: (room, payload, { playerId }) => game.updatePicks(room, playerId, cleanPicks(payload)),
+    run: (room, payload, { playerId, random }) => game.updatePicks(room, playerId, cleanPicks(payload), random),
   },
   linkPhone: {
     who: 'player',
@@ -39,7 +39,7 @@ const ACTIONS = {
       game.finishSinging(room, { turnId, now, byPlayerId: playerId }),
   },
 
-  settings: { who: 'admin', run: (room, payload) => game.updateSettings(room, cleanSettings(payload)) },
+  settings: { who: 'admin', run: (room, payload, { random }) => game.updateSettings(room, cleanSettings(payload), random) },
   coAdmin: {
     who: 'host',
     run: (room, { playerId, isCoAdmin }) => game.setCoAdmin(room, playerId, isCoAdmin === true),

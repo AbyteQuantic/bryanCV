@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Copy, Pencil } from 'lucide-react';
+import { songLedger } from '@library/roulette/game';
 import { ArtistPhoto, SongLine } from './art';
 import { RegisterPhone } from './PhoneField';
 import { Button } from './ui';
@@ -26,15 +27,25 @@ export function ShareButtons({ room, links, notify }) {
 
 const SONGS_SHOWN = 5;
 
-function MySongs({ songs }) {
+const SONG_NOTES = { mine: 'Ya la cantaste', spent: 'Ya la cantaron dos personas' };
+
+export function useSongNotes(room) {
+  const myId = room.me?.id ?? null;
+  return useMemo(() => {
+    const { statusOf } = songLedger(room.history, myId);
+    return (song) => SONG_NOTES[statusOf(song)] ?? null;
+  }, [room.history, myId]);
+}
+
+function SongList({ songs, noteFor }) {
   const [isOpen, setIsOpen] = useState(false);
   const isLong = songs.length > SONGS_SHOWN + 1;
   return (
     <>
       <ul>
         {(isLong && !isOpen ? songs.slice(0, SONGS_SHOWN) : songs).map((song) => (
-          <li key={song.id}>
-            <SongLine song={song} />
+          <li key={song.id} data-sung={Boolean(noteFor(song)) || undefined}>
+            <SongLine song={song} note={noteFor(song)} />
           </li>
         ))}
       </ul>
@@ -44,6 +55,29 @@ function MySongs({ songs }) {
         </button>
       )}
     </>
+  );
+}
+
+export function MySongs({ room, onEdit }) {
+  const noteFor = useSongNotes(room);
+  const { songs } = room.me;
+  const isPlaying = room.phase !== 'lobby';
+  const left = songs.filter((song) => !noteFor(song)).length;
+  return (
+    <section className={s.mine}>
+      <header>
+        <h2>Tus {songs.length} canciones</h2>
+        <button type="button" onClick={onEdit}>
+          <Pencil size={16} /> Cambiar
+        </button>
+      </header>
+      {isPlaying && (
+        <p className={s.hint}>
+          {left ? `Te ${left === 1 ? 'queda 1' : `quedan ${left}`} por cantar.` : 'Ya no te queda ninguna de las tuyas. Agrega más o te saldrá una de los demás.'}
+        </p>
+      )}
+      <SongList songs={songs} noteFor={noteFor} />
+    </section>
   );
 }
 
@@ -109,17 +143,7 @@ export default function Lobby({ room, act, links, notify, onJoin }) {
 
       {room.me && !room.me.isRegistered && <RegisterPhone act={act} notify={notify} />}
 
-      {room.me && (
-        <section className={s.mine}>
-          <header>
-            <h2>Tus {room.me.songs.length} canciones</h2>
-            <button type="button" onClick={onJoin}>
-              <Pencil size={16} /> Cambiar
-            </button>
-          </header>
-          <MySongs songs={room.me.songs} />
-        </section>
-      )}
+      {room.me && <MySongs room={room} onEdit={onJoin} />}
       {!room.isAdmin && <p className={s.note}>Quien organiza da la salida. No cierres esta página.</p>}
     </div>
   );

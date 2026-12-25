@@ -32,17 +32,24 @@ El motor está en `src/lib/roulette/game.js`; sus pruebas y las de permisos, en 
 
 ## Canción
 
-12. El switch se aplica a la ronda completa. Si se mueve con la ronda empezada, vale desde la siguiente
-    (saltar a alguien ya cuenta como ronda empezada).
+12. El switch se puede mover en cualquier momento y vale desde el próximo giro de canciones. Si ya hay alguien
+    con el turno y no ha girado, su ruleta cambia de una vez. La canción que ya salió no cambia.
     - Por persona: sale una de las canciones de quien canta.
     - Global: sale una de las que escogieron entre todos. Una canción repetida entre varios cuenta una vez.
       Quien escogió más canciones aporta más a la bolsa.
-13. Sale siempre una de las menos cantadas de la bolsa: por esa persona en modo personal, por cualquiera
-    en global. Así no se repite ninguna hasta agotar la bolsa, y al agotarla vuelve a empezar.
-    La ruleta muestra solo las que pueden salir, hasta 15 a la vez. Al reiniciar la bolsa, la última que se cantó no sale de primera.
+13. Nadie repite una canción en la misma partida. Otra persona sí puede cantarla, una sola vez: cada canción
+    suena máximo dos veces, con dos personas distintas. Primero salen las que nadie ha cantado.
+    La misma canción en otro álbum cuenta como la misma si coinciden título y artista.
+    La ruleta muestra solo las que pueden salir, hasta 15 a la vez.
+    - Si en modo por persona a alguien se le acaban las suyas, le sale una de los demás.
+    - Si tampoco queda ninguna de los demás, esa persona no sale sorteada y la ronda se puede cerrar sin ella.
+      Cuando nadie tiene canciones, hay que agregar más o terminar la partida.
+    - Si alguien sale de la sala, lo que cantó deja de contar para estos límites.
+    - Cada quien puede agregar y quitar canciones durante la partida, siempre entre 3 y 15. Quitar una canción
+      ya cantada y volver a ponerla no permite repetirla. "Otra partida" las habilita todas otra vez.
 14. Cada participante tiene un comodín por partida para cambiar su canción. El administrador puede
     cambiarla cuando haga falta. En ambos casos se borran los votos de ese turno, y la canción
-    descartada no vuelve a salir en él si hay otra. Solo se puede antes de marcar que terminó de cantar.
+    descartada no vuelve a salir en él. Si no queda otra, no se cambia y el comodín no se gasta. Solo se puede antes de marcar que terminó de cantar.
 
 ## Votación y puntaje
 
