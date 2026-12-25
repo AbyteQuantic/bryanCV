@@ -1,5 +1,6 @@
 import React, { useEffect } from "react";
 import Head from "next/head";
+import { Outfit } from "next/font/google";
 import { useRouter } from "next/router";
 import appData from "@data/app.json";
 import i18n from '../../i18n';
@@ -9,6 +10,8 @@ import '../styles/scss/style-dark.scss';
 import '../styles/scss/style-light.scss';
 import 'react-github-calendar/tooltips.css';
 import '../styles/contact.css';
+
+const outfit = Outfit({ subsets: ['latin'], display: 'swap' });
 
 function MyApp({ Component, pageProps }) {
   const { locale, pathname } = useRouter();
