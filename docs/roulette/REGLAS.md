@@ -104,6 +104,8 @@ El motor está en `src/lib/roulette/game.js`; sus pruebas y las de permisos, en 
 - El número de celular no se guarda: se guarda una huella hecha con una clave de la base y otra del
   servidor (`ROULETTE_PHONE_SECRET`; si cambia, se pierde el vínculo con los récords). No hay
   verificación por SMS, así que quien sepa el número de otra persona podría entrar como ella.
+- La página pide al navegador que no la traduzca. El traductor de Chrome reemplaza los textos que React
+  controla y la pantalla se caía al editar canciones.
 - `ROULETTE_KEY_PREFIX` separa los datos de prueba de los reales.
 - Las carátulas vienen de Apple y las fotos de artistas de la búsqueda pública de Deezer, que tampoco pide clave.
   A Deezer solo se le envía el nombre del artista. La foto se usa si el nombre coincide; si no, sale la inicial.
