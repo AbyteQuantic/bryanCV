@@ -73,7 +73,7 @@ export function MySongs({ room, onEdit }) {
       </header>
       {isPlaying && (
         <p className={s.hint}>
-          {left ? `Te ${left === 1 ? 'queda 1' : `quedan ${left}`} por cantar.` : 'Ya no te queda ninguna de las tuyas. Agrega más o te saldrá una de los demás.'}
+          {left ? `Te ${left === 1 ? 'queda 1' : `quedan ${left}`} de las tuyas por cantar.` : 'Ya no te queda ninguna de las tuyas. Agrega más o te saldrá una de los demás.'}
         </p>
       )}
       <SongList songs={songs} noteFor={noteFor} />

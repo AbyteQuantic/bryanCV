@@ -167,7 +167,7 @@ function SingerWheel({ room, players, reveal }) {
         <p className={s.note}>
           {entries.length
             ? `${entries.length === 1 ? 'Falta 1 persona' : `Faltan ${entries.length} personas`} por cantar. ${room.isAdmin ? 'Sortea cuando estén listos.' : 'Atentos al sorteo.'}`
-            : 'Ya cantaron todos en esta ronda.'}
+            : !outOfSongs.length && 'Ya cantaron todos en esta ronda.'}
           {outOfSongs.length > 0 && ` Sin canciones: ${outOfSongs.join(', ')}. Para seguir cantando, agreguen más en “Sala”.`}
         </p>
       )}

@@ -17,9 +17,7 @@ function nextMove(room) {
   }
   const tooFew = !pending.length && players.length < 2 && (!turn || turn.status === 'closed');
   if (tooFew) return { label: 'Faltan inscritos para otra ronda', disabled: true };
-  if (phase === 'finished') {
-    return { label: 'Seguir jugando', action: pending.length ? 'resume' : 'nextRound' };
-  }
+  if (phase === 'finished') return { label: 'Seguir jugando', action: 'resume' };
   if (turn?.status === 'ready') {
     const isMine = room.me?.id === turn.playerId;
     const singer = players.find((player) => player.id === turn.playerId);

@@ -101,7 +101,8 @@ test('a song is sung twice at most, by different people, and then new ones are n
 
     assert.throws(() => g.nextRound(room), /Se acabaron las canciones/);
     assert.equal(g.finishGame(room).phase, 'finished');
-    const fed = g.nextRound(withPicks(room, 'a', [...shared, 'new']));
+    const resumed = g.resumeGame(g.finishGame(room));
+    const fed = g.nextRound(withPicks(resumed, 'a', [...shared, 'new']));
     assert.equal(spin(fed).turn.song.id, 'new');
     assert.equal(playRound(fed).history.length, 8);
   }
