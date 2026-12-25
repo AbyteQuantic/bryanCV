@@ -1,4 +1,3 @@
-# Usar la imagen oficial de Node.js en la versión 24 como base
 FROM node:24
 
 # Establecer el directorio de trabajo dentro del contenedor
