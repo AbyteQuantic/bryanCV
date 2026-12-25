@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { motion } from 'framer-motion';
+import { Backdrop } from './art';
 import MyRooms from './MyRooms';
 import Wheel from './Wheel';
 import { Button, Stepper } from './ui';
@@ -46,6 +47,7 @@ export default function CreateRoom({ onError }) {
 
   return (
     <>
+      <Backdrop />
       <div className={s.homeWheel}>
         <Wheel entries={DEMO} idle />
       </div>
@@ -83,6 +85,7 @@ export default function CreateRoom({ onError }) {
             <Button type="submit" variant="quiet" disabled={code.length !== 6}>Entrar</Button>
           </div>
         </form>
+        <small>Carátulas de Apple Music. Fotos de artistas de Deezer.</small>
       </motion.div>
     </>
   );

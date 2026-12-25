@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import AdminBar from './AdminBar';
+import { Backdrop } from './art';
 import JoinWizard from './JoinWizard';
 import Lobby from './Lobby';
 import { RegisterPhone } from './PhoneField';
@@ -60,6 +61,12 @@ function RoomTab({ room, act, links, notify, onJoin }) {
       )}
     </div>
   );
+}
+
+function backdropFor(room, tab, step) {
+  if (room.phase === 'lobby') return room.me?.songs[0].art;
+  if (room.phase === 'playing' && tab === 'stage' && step === 'done') return room.turn?.song?.art;
+  return null;
 }
 
 export default function Room({ status, room, act, links, loadRecords, notify, offset }) {
@@ -139,6 +146,7 @@ export default function Room({ status, room, act, links, loadRecords, notify, of
 
   return (
     <>
+      <Backdrop art={backdropFor(room, tab, reveal.step)} />
       {status === 'offline' && <p className={s.offline}>Sin conexión. Reintentando…</p>}
       <div className={s.screen} data-docked={room.isAdmin || mySpin || undefined}>
         {room.phase === 'playing' && <Tabs tab={tab} onChange={setTab} />}

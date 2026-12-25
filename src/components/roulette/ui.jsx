@@ -62,15 +62,6 @@ export function Stars({ value, size = 18 }) {
   );
 }
 
-export function Cover({ song, size = 64 }) {
-  return song.art ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img className={s.cover} src={song.art} alt="" width={size} height={size} />
-  ) : (
-    <span className={`${s.cover} ${s.vinyl}`} style={{ width: size, height: size }} aria-hidden="true" />
-  );
-}
-
 export function Sheet({ open, onClose, title, children }) {
   const [host, setHost] = useState(null);
   useEffect(() => setHost(document.getElementById('roulette-layer')), []);

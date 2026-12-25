@@ -9,6 +9,7 @@ const bestOf = (turns) =>
     .map((turn) => ({
       title: turn.song.title,
       artist: turn.song.artist,
+      art: turn.song.art,
       score: turn.stars / turn.votes,
       votes: turn.votes,
     }))

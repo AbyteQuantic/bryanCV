@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Copy, Pencil } from 'lucide-react';
+import { ArtistPhoto, SongLine } from './art';
 import { RegisterPhone } from './PhoneField';
 import { Button } from './ui';
 import { copyText, whatsappUrl } from './share';
@@ -33,8 +34,7 @@ function MySongs({ songs }) {
       <ul>
         {(isLong && !isOpen ? songs.slice(0, SONGS_SHOWN) : songs).map((song) => (
           <li key={song.id}>
-            <strong>{song.title}</strong>
-            <small>{song.artist}</small>
+            <SongLine song={song} />
           </li>
         ))}
       </ul>
@@ -52,7 +52,9 @@ function Seat({ player }) {
     <>
       <span className={s.avatar} aria-hidden="true">{player.avatar}</span>
       <strong>{player.name}</strong>
-      <small>{player.genres.join(', ')}</small>
+      <span className={s.bands} role="img" aria-label={`Bandas: ${player.artists.join(', ')}`}>
+        {player.artists.map((name, i) => <ArtistPhoto key={`${i}-${name}`} name={name} size={30} />)}
+      </span>
     </>
   );
 }

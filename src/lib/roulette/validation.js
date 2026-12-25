@@ -2,7 +2,7 @@ import { GameError, LIMITS, MODES } from './game.js';
 
 export const AVATARS = ['🎤', '🦜', '🔥', '🐯', '🌵', '👑', '🦄', '🍍', '🎸', '🐙', '⚡', '🪩', '🦩', '🍹', '😎', '🎺'];
 
-const ART_HOST = /^https:\/\/[a-z0-9-]+\.mzstatic\.com\/[\w./%~-]+$/;
+export const ART_HOST = /^https:\/\/[a-z0-9-]+\.mzstatic\.com\/[\w./%~-]+$/;
 
 const bad = (message) => {
   throw new GameError(message, 400);
