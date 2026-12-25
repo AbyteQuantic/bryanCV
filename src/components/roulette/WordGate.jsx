@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { KeyRound } from 'lucide-react';
+import { Backdrop } from './art';
 import { Button } from './ui';
 import s from './roulette.module.scss';
 
@@ -22,6 +23,7 @@ export default function WordGate({ room, act }) {
 
   return (
     <motion.form key={misses} className={s.gate} onSubmit={submit} animate={misses ? { x: [0, -12, 12, -8, 8, 0] } : { x: 0 }} transition={{ duration: 0.4 }}>
+      <Backdrop />
       <span className={s.gateIcon} aria-hidden="true">
         <KeyRound size={44} />
       </span>

@@ -93,6 +93,20 @@ export function buildQuery(type, value) {
           ).slice(0, 8),
       };
 
+    case 'genreCover':
+      if (value.startsWith(LOCAL_GENRE_PREFIX)) {
+        const term = value.slice(LOCAL_GENRE_PREFIX.length).replace(/-/g, ' ');
+        return {
+          url: searchUrl({ term, entity: 'song', attribute: 'genreIndex', limit: '3' }),
+          parse: (data) => toSongs(data.results).flatMap((song) => song.art ?? []),
+        };
+      }
+      return {
+        url: `${BASE}/${COUNTRY.toLowerCase()}/rss/topsongs/genre=${encodeURIComponent(value)}/limit=3/json`,
+        parse: (data) =>
+          [data.feed?.entry || []].flat().flatMap((entry) => entry['im:image']?.at(-1)?.label ?? []),
+      };
+
     default:
       return null;
   }

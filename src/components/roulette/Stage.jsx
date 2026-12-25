@@ -3,7 +3,8 @@ import { motion } from 'framer-motion';
 import { ExternalLink, Shuffle, Star } from 'lucide-react';
 import Confetti from './Confetti';
 import Wheel from './Wheel';
-import { Button, Cover, Stars } from './ui';
+import { ArtistPhoto, Cover } from './art';
+import { Button, Stars } from './ui';
 import { karaokeUrl } from './share';
 import s from './roulette.module.scss';
 
@@ -93,20 +94,26 @@ function Result({ turn, singer }) {
 function SongCard({ room, turn, players, mine }) {
   const others = turn.proposers.filter((id) => id !== turn.playerId).map((id) => players.get(id)?.name).filter(Boolean);
   return (
-    <motion.section className={s.songCard} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', damping: 14 }}>
-      <Cover song={turn.song} size={96} />
-      <div>
-        <h2>{turn.song.title}</h2>
-        <p>{turn.song.artist}</p>
-        {room.roundMode === 'global' && others.length > 0 && !turn.proposers.includes(turn.playerId) && (
-          <p className={s.proposer}>La propuso {others.join(' y ')}</p>
+    <motion.section className={s.songCard} data-closed={turn.status === 'closed' || undefined} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', damping: 14 }}>
+      <Cover song={turn.song} size={300} />
+      <div className={s.track}>
+        <div>
+          <h2>{turn.song.title}</h2>
+          {turn.song.artist && (
+            <p>
+              <ArtistPhoto name={turn.song.artist} size={28} /> <span>{turn.song.artist}</span>
+            </p>
+          )}
+          {room.roundMode === 'global' && others.length > 0 && !turn.proposers.includes(turn.playerId) && (
+            <small>La propuso {others.join(' y ')}</small>
+          )}
+        </div>
+        {(mine || room.isAdmin) && turn.status === 'singing' && (
+          <a href={karaokeUrl(turn.song)} target="_blank" rel="noopener noreferrer" aria-label="Buscar la pista en YouTube">
+            Pista <ExternalLink size={16} />
+          </a>
         )}
       </div>
-      {(mine || room.isAdmin) && turn.status === 'singing' && (
-        <a href={karaokeUrl(turn.song)} target="_blank" rel="noopener noreferrer">
-          Buscar la pista en YouTube <ExternalLink size={16} />
-        </a>
-      )}
     </motion.section>
   );
 }

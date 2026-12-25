@@ -1,50 +1,42 @@
-import { useState } from 'react';
-import { ChevronUp, X } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { X } from 'lucide-react';
+import { ArtistPhoto, Cover, GenreTile } from './art';
 import s from './roulette.module.scss';
-
-const PER_ROW = 3;
-const OPEN_UP_TO = 6;
 
 const titleOf = (item) => item.title ?? item.name;
 
-function Picked({ item, onRemove }) {
-  return (
-    <li className={s.slotFull}>
-      <button type="button" onClick={() => onRemove(item)} aria-label={`Quitar ${titleOf(item)}`}>
-        <span>{titleOf(item)}</span>
-        <X size={16} />
-      </button>
-    </li>
-  );
+function Thumb({ kind, item }) {
+  if (kind === 'songs') return <Cover song={item} size={72} />;
+  if (kind === 'artists') return <ArtistPhoto name={item.name} size={72} />;
+  return <GenreTile genre={item} />;
 }
 
-export default function PickedList({ picked, min, max, onRemove }) {
-  const [isOpen, setIsOpen] = useState(false);
+export default function PickedList({ kind, picked, min, onRemove }) {
+  const strip = useRef(null);
+  const count = useRef(picked.length);
 
-  const isLong = picked.length > OPEN_UP_TO;
-  if (!isLong && isOpen) setIsOpen(false);
+  useEffect(() => {
+    if (picked.length > count.current) {
+      const isCalm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      strip.current.scrollTo({ left: strip.current.scrollWidth, behavior: isCalm ? 'auto' : 'smooth' });
+    }
+    count.current = picked.length;
+  }, [picked.length]);
 
-  if (!isLong) {
-    const slots = Math.min(max, OPEN_UP_TO, Math.max(min, Math.ceil((picked.length + 1) / PER_ROW) * PER_ROW));
-    return (
-      <ol className={s.slots}>
-        {picked.map((item) => <Picked key={item.id} item={item} onRemove={onRemove} />)}
-        {Array.from({ length: Math.max(0, slots - picked.length) }, (_, i) => (
-          <li key={`empty-${picked.length + i}`} className={s.slot}>{picked.length + i + 1}</li>
-        ))}
-      </ol>
-    );
-  }
-
-  const shown = isOpen ? picked : picked.slice(1 - PER_ROW);
   return (
-    <ol className={s.slots}>
-      {shown.map((item) => <Picked key={item.id} item={item} onRemove={onRemove} />)}
-      <li className={s.slotMore}>
-        <button type="button" aria-expanded={isOpen} aria-label={isOpen ? 'Ver menos escogidas' : `Ver las ${picked.length} escogidas`} onClick={() => setIsOpen(!isOpen)}>
-          {isOpen ? <><ChevronUp size={18} /> Ver menos</> : `Ver las ${picked.length}`}
-        </button>
-      </li>
+    <ol ref={strip} className={s.strip} data-kind={kind}>
+      {picked.map((item) => (
+        <li key={item.id}>
+          <button type="button" onClick={() => onRemove(item)} aria-label={`Quitar ${titleOf(item)}`}>
+            <Thumb kind={kind} item={item} />
+            <span className={s.removeBadge} aria-hidden="true"><X size={14} /></span>
+            {kind !== 'genres' && <span className={s.stripName}>{titleOf(item)}</span>}
+          </button>
+        </li>
+      ))}
+      {Array.from({ length: Math.max(0, min - picked.length) }, (_, i) => (
+        <li key={`empty-${picked.length + i}`} className={s.emptyPick}><span>{picked.length + i + 1}</span></li>
+      ))}
     </ol>
   );
 }

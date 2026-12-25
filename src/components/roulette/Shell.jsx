@@ -1,14 +1,13 @@
 import { useEffect } from 'react';
 import Head from 'next/head';
-import { Bowlby_One, Outfit } from 'next/font/google';
+import { Figtree } from 'next/font/google';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import s from './roulette.module.scss';
 
-const display = Bowlby_One({ weight: '400', subsets: ['latin'], variable: '--display' });
-const body = Outfit({ subsets: ['latin'], variable: '--body' });
+const body = Figtree({ subsets: ['latin'], variable: '--body' });
 
 const SITE = 'https://www.brayanmurcia.lat';
-const BACKGROUND = '#07292b';
+const BACKGROUND = '#101113';
 
 export default function Shell({ title, description, toast, children }) {
   useEffect(() => {
@@ -34,7 +33,7 @@ export default function Shell({ title, description, toast, children }) {
         <meta key="og:image" property="og:image" content={`${SITE}/img/roulette/og.jpg`} />
         <meta key="og:type" property="og:type" content="website" />
       </Head>
-      <div className={`${display.variable} ${body.variable} ${s.shell}`}>
+      <div className={`${body.variable} ${s.shell}`}>
         <main className={s.main}>{children}</main>
         <div id="roulette-layer" />
         <div className={s.toasts} role="status">

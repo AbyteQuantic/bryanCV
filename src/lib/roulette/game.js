@@ -397,11 +397,12 @@ export function publicView(room, { playerId = null, isAdmin = false, isHost = fa
     round: room.round,
     roundMode: room.roundMode,
     pending: [...room.pending, ...room.deferred],
-    players: room.players.map(({ id, name, avatar, genres }) => ({
+    players: room.players.map(({ id, name, avatar, genres, artists }) => ({
       id,
       name,
       avatar,
       genres: genres.map((genre) => genre.name),
+      artists: artists.map((artist) => artist.name),
       isCoAdmin: Boolean(room.coAdmins?.includes(id)),
     })),
     ranking: ranking(room),

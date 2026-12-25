@@ -2,16 +2,33 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, Plus, Search } from 'lucide-react';
 import PickedList from './PickedList';
-import { Cover } from './ui';
+import { ArtistPhoto, GenreTile, SongLine } from './art';
 import s from './roulette.module.scss';
 
 const DEBOUNCE_MS = 350;
 
-const titleOf = (item) => item.title ?? item.name;
-const hintOf = (item) => (item.title ? item.artist : item.hint);
 const customId = (text) => `custom:${text.toLowerCase().replace(/\s+/g, '-').slice(0, 60)}`;
 
-export default function PickStep({ min, max = min, picked, onChange, search, suggest, placeholder, suggestTitle, makeCustom }) {
+function CustomPick({ query }) {
+  return (
+    <span className={s.resultText}>
+      <strong>{`Usar “${query}”`}</strong>
+    </span>
+  );
+}
+
+function Choice({ kind, item }) {
+  if (kind === 'songs') return <SongLine song={item} size={52} />;
+  if (kind === 'genres') return <GenreTile genre={item} />;
+  return (
+    <>
+      <ArtistPhoto name={item.name} />
+      <strong className={s.artistName}>{item.name}</strong>
+    </>
+  );
+}
+
+export default function PickStep({ kind, min, max = min, picked, onChange, search, suggest, placeholder, suggestTitle, makeCustom }) {
   const [term, setTerm] = useState('');
   const [found, setFound] = useState({ state: 'idle', items: [] });
   const [ideas, setIdeas] = useState([]);
@@ -69,7 +86,7 @@ export default function PickStep({ min, max = min, picked, onChange, search, sug
 
   return (
     <div className={s.pickStep}>
-      <PickedList picked={picked} min={min} max={max} onRemove={toggle} />
+      <PickedList kind={kind} picked={picked} min={min} onRemove={toggle} />
       {max > min && (
         <p className={s.count} role="status">
           <strong>{picked.length} de {max}</strong>
@@ -103,22 +120,23 @@ export default function PickStep({ min, max = min, picked, onChange, search, sug
         </p>
       )}
 
-      <ul className={s.results}>
+      <ul className={s.results} data-kind={kind}>
         <AnimatePresence initial={false} mode="popLayout">
           {[...items, ...(custom ? [custom] : [])].map((item) => (
-            <motion.li key={item.id} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+            <motion.li key={item.id} className={item === custom ? s.wide : undefined} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
               <button
                 type="button"
+                className={item === custom ? s.customPick : undefined}
                 aria-pressed={isPicked(item)}
                 disabled={!isPicked(item) && picked.length >= max}
                 onClick={() => toggle(item)}
               >
-                {item.title && <Cover song={item} size={48} />}
-                <span className={s.resultText}>
-                  <strong>{item === custom ? `Usar “${query}”` : titleOf(item)}</strong>
-                  {hintOf(item) && <small>{hintOf(item)}</small>}
-                </span>
-                {isPicked(item) ? <Check /> : <Plus />}
+                {item === custom ? (
+                  <CustomPick query={query} />
+                ) : (
+                  <Choice kind={kind} item={item} />
+                )}
+                <span className={s.mark} aria-hidden="true">{isPicked(item) ? <Check size={16} /> : <Plus size={16} />}</span>
               </button>
             </motion.li>
           ))}

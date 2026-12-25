@@ -98,3 +98,5 @@ El motor está en `src/lib/roulette/game.js`; sus pruebas y las de permisos, en 
   servidor (`ROULETTE_PHONE_SECRET`; si cambia, se pierde el vínculo con los récords). No hay
   verificación por SMS, así que quien sepa el número de otra persona podría entrar como ella.
 - `ROULETTE_KEY_PREFIX` separa los datos de prueba de los reales.
+- Las carátulas vienen de Apple y las fotos de artistas de la búsqueda pública de Deezer, que tampoco pide clave.
+  A Deezer solo se le envía el nombre del artista. La foto se usa si el nombre coincide; si no, sale la inicial.

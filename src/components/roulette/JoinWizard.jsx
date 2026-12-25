@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft } from 'lucide-react';
 import { LIMITS } from '@library/roulette/game';
 import { AVATARS } from '@library/roulette/validation';
+import { Backdrop } from './art';
 import PickStep from './PickStep';
 import { PhoneField } from './PhoneField';
 import { Button } from './ui';
@@ -134,6 +135,7 @@ export default function JoinWizard({ room, act, notify, onDone, onCancel }) {
 
   return (
     <form className={s.wizard} onSubmit={next}>
+      <Backdrop art={current === 'songs' ? draft.songs.at(-1)?.art : null} />
       <header className={s.wizardTop}>
         <button
           type="button"
@@ -172,13 +174,13 @@ export default function JoinWizard({ room, act, notify, onDone, onCancel }) {
             </>
           )}
           {current === 'genres' && (
-            <PickStep min={LIMITS.picks} picked={draft.genres} onChange={(list) => change({ genres: list })} search={searchGenres} suggest={suggestGenres} placeholder="Busca un género" suggestTitle="Los que más suenan" />
+            <PickStep kind="genres" min={LIMITS.picks} picked={draft.genres} onChange={(list) => change({ genres: list })} search={searchGenres} suggest={suggestGenres} placeholder="Busca un género" suggestTitle="Los que más suenan" />
           )}
           {current === 'artists' && (
-            <PickStep min={LIMITS.picks} picked={draft.artists} onChange={(list) => change({ artists: list })} search={findArtists} suggest={artistIdeas} placeholder="Busca una banda o cantante" suggestTitle="Por tus géneros" makeCustom={customArtist} />
+            <PickStep kind="artists" min={LIMITS.picks} picked={draft.artists} onChange={(list) => change({ artists: list })} search={findArtists} suggest={artistIdeas} placeholder="Busca una banda o cantante" suggestTitle="Por tus géneros" makeCustom={customArtist} />
           )}
           {current === 'songs' && (
-            <PickStep min={LIMITS.picks} max={LIMITS.maxSongs} picked={draft.songs} onChange={(list) => change({ songs: list })} search={findSongs} suggest={songIdeas} placeholder="Busca una canción" suggestTitle="De tus bandas" makeCustom={customSong} />
+            <PickStep kind="songs" min={LIMITS.picks} max={LIMITS.maxSongs} picked={draft.songs} onChange={(list) => change({ songs: list })} search={findSongs} suggest={songIdeas} placeholder="Busca una canción" suggestTitle="De tus bandas" makeCustom={customSong} />
           )}
         </motion.div>
       </AnimatePresence>

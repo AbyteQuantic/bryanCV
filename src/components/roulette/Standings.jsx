@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Cover } from './art';
 import { RankingList } from './RankingList';
 import { ConfirmButton, Stars } from './ui';
 import s from './roulette.module.scss';
@@ -11,14 +12,17 @@ const VIEWS = [
 
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 
-function Row({ place, avatar, title, detail, score, isMe }) {
+function Row({ place, avatar, song, title, detail, score, isMe }) {
   return (
     <li data-place={place} data-me={isMe || undefined}>
       <span className={s.place}>{place}</span>
-      <span className={s.avatar} aria-hidden="true">{avatar}</span>
+      {song ? <Cover song={song} size={48} /> : <span className={s.avatar} aria-hidden="true">{avatar}</span>}
       <span className={s.rankText}>
         <strong>{title}</strong>
-        <small>{detail}</small>
+        <small>
+          {song && <span aria-hidden="true">{avatar} </span>}
+          {detail}
+        </small>
       </span>
       {score !== null && (
         <span className={s.rankScore}>
@@ -41,7 +45,7 @@ function RoomTurns({ room }) {
       {turns.map((entry, i) => {
         const player = players.get(entry.playerId);
         return (
-          <Row key={entry.id} place={i + 1} avatar={player.avatar} title={entry.song.title} detail={`${player.name}, ronda ${entry.round}`} score={entry.score} isMe={room.me?.id === entry.playerId} />
+          <Row key={entry.id} place={i + 1} avatar={player.avatar} song={entry.song} title={entry.song.title} detail={`${player.name}, ronda ${entry.round}`} score={entry.score} isMe={room.me?.id === entry.playerId} />
         );
       })}
     </ol>
@@ -72,7 +76,7 @@ function Overall({ records, room, act, onForgotten }) {
           <h2>Mejores turnos de siempre</h2>
           <ol className={s.ranking}>
             {turns.map((turn, i) => (
-              <Row key={`${turn.title}-${i}`} place={i + 1} avatar={turn.avatar} title={turn.title} detail={`${turn.name}, ${turn.room}, ${plural(turn.votes, 'voto', 'votos')}`} score={turn.score} isMe={turn.isMe} />
+              <Row key={`${turn.title}-${i}`} place={i + 1} avatar={turn.avatar} song={turn} title={turn.title} detail={`${turn.name}, ${turn.room}, ${plural(turn.votes, 'voto', 'votos')}`} score={turn.score} isMe={turn.isMe} />
             ))}
           </ol>
         </>
