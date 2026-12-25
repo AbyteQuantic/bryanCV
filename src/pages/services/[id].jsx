@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 
 import { useEffect } from "react";
 
-import { accordion } from "../../common/utilits";
+import { Accordion } from "../../common/utilits";
 
 import Link from "next/link";
 
@@ -17,7 +17,7 @@ const TestimonialSlider = dynamic( () => import("@components/sliders/Testimonial
 
 const ServiceDetail = ( { postData } ) => {
   useEffect(() => {
-    accordion();
+    Accordion();
   }, []);
 
   return (

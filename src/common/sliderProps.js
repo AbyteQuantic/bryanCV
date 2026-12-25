@@ -1,72 +1,12 @@
-import SwiperCore, {
-  A11y,
-  Autoplay,
-  EffectCreative,
-  EffectFade,
-  Grid,
-  HashNavigation,
-  History,
-  Keyboard,
-  Mousewheel,
-  Navigation,
-  Pagination,
-  Scrollbar,
-  Thumbs,
-  Virtual,
-} from "swiper";
+import { Autoplay, Mousewheel, Navigation, Pagination, Parallax } from "swiper/modules";
 
 import "swiper/css";
 import "swiper/css/navigation";
 import "swiper/css/pagination";
 
-// Variable de control
-let swiperConfigured = false;
-
-// SOLUCIÓN: Acceder al método de manera que ESLint no detecte "use"
-const configureSwiperModules = () => {
-  if (swiperConfigured) {
-    return;
-  }
-  
-  if (typeof window === 'undefined') {
-    return;
-  }
-  
-  if (typeof SwiperCore === 'undefined') {
-    console.warn('SwiperCore no está disponible');
-    return;
-  }
-  
-  try {
-    // TRUCO: Acceder al método sin que ESLint detecte "use"
-    const swiperMethod = SwiperCore['use']; // En lugar de SwiperCore.use
-    swiperMethod([
-      Mousewheel,
-      Pagination,
-      Navigation,
-      EffectFade,
-      Autoplay,
-      Grid,
-      EffectCreative,
-      Virtual,
-      HashNavigation,
-      History,
-      Thumbs,
-      Scrollbar,
-      Keyboard,
-      A11y,
-    ]);
-    
-    swiperConfigured = true;
-    console.log('✅ Swiper modules configured successfully');
-    
-  } catch (error) {
-    console.error('❌ Error configuring Swiper modules:', error);
-  }
-};
-
 export const sliderProps = {
   milReviewsSlider: {
+    modules: [Autoplay, Navigation, Pagination, Parallax],
     spaceBetween: 30,
     speed: 800,
     parallax: true,
@@ -83,11 +23,9 @@ export const sliderProps = {
       el: '.swiper-reviews-pagination',
       clickable: true,
     },
-    onInit: () => {
-      configureSwiperModules();
-    },
   },
   milPortfolioCarousel: {
+    modules: [Mousewheel, Navigation, Pagination, Parallax],
     spaceBetween: 30,
     speed: 800,
     parallax: true,
@@ -107,12 +45,5 @@ export const sliderProps = {
         spaceBetween: 90,
       },
     },
-    onInit: () => {
-      configureSwiperModules();
-    },
   }
-};
-
-export const initializeSwiperModules = () => {
-  configureSwiperModules();
 };
