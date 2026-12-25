@@ -265,6 +265,21 @@ test('late players sing at the end and vote from the next turn', () => {
   assert.ok(!g.joinRoom(room, player('y')).deferred.includes('y'));
 });
 
+test('someone who joins during the last turn still sings in that round', () => {
+  let room = g.startGame(roomWith(['a', 'b']));
+  room = spin(rate(spin(room), 3));
+  assert.equal(room.pending.length + room.deferred.length, 0);
+  room = g.joinRoom(room, player('z'));
+  assert.ok(g.publicView(room).isRoundOpen);
+  room = rate(room, 3);
+  assert.throws(() => g.nextRound(room), /Faltan personas/);
+  room = rate(spin(room), 3);
+  assert.equal(room.history.at(-1).playerId, 'z');
+  assert.equal(room.history.at(-1).round, 1);
+  assert.ok(!g.publicView(room).isRoundOpen);
+  assert.equal(g.nextRound(room).round, 2);
+});
+
 test('removing people: last missing voter closes the turn, the singer voids it', () => {
   let room = spin(g.startGame(roomWith(['a', 'b', 'c'])));
   const [v1, v2] = room.turn.voters;

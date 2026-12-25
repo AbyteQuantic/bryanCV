@@ -175,6 +175,15 @@ function SingerWheel({ room, players, reveal }) {
   );
 }
 
+function LateNote({ room }) {
+  const isWaiting = room.pending.includes(room.me.id);
+  return (
+    <p className={s.note}>
+      Llegaste con esta canción empezada. Votas desde la próxima y {isWaiting ? 'cantas en esta ronda' : `cantas desde la ronda ${room.round + 1}`}.
+    </p>
+  );
+}
+
 function SongWheel({ room, reveal, mine, singer }) {
   const { turn } = room;
   if (!turn.options.length) {
@@ -223,7 +232,7 @@ export default function Stage({ room, act, reveal, offset }) {
             <>
               {mine && <SingerControls room={room} turn={turn} act={act} />}
               {canVote && <VoteStars turn={turn} me={me} act={act} />}
-              {me && !mine && !canVote && <p className={s.note}>Llegaste con el turno empezado. Votas desde el siguiente.</p>}
+              {me && !mine && !canVote && <LateNote room={room} />}
               {turn.status === 'rating' && <Countdown deadline={turn.deadline} offset={offset} />}
               <Voters turn={turn} players={players} />
             </>

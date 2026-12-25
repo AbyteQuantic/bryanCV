@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Copy, Pencil } from 'lucide-react';
+import { Copy, Pencil, QrCode } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
 import { songLedger } from '@library/roulette/game';
 import { ArtistPhoto, SongLine } from './art';
 import { RegisterPhone } from './PhoneField';
@@ -8,19 +9,40 @@ import { Button } from './ui';
 import { copyText, whatsappUrl } from './share';
 import s from './roulette.module.scss';
 
+function RoomQr({ room, link }) {
+  const card = useRef(null);
+  useEffect(() => card.current.scrollIntoView({ block: 'nearest' }), []);
+  return (
+    <figure ref={card} className={s.qr}>
+      <QRCodeSVG value={link} size={280} marginSize={4} level="M" title={`Código QR para entrar a ${room.name}`} />
+      <figcaption>
+        <strong>{room.code}</strong>
+        Escanéalo con la cámara. Después pide la palabra de la reunión.
+      </figcaption>
+    </figure>
+  );
+}
+
 export function ShareButtons({ room, links, notify }) {
+  const [showsQr, setShowsQr] = useState(false);
   const copy = async () => {
     const link = links().join;
     notify((await copyText(link)) ? 'Link copiado' : `Copia este link: ${link}`);
   };
   return (
-    <div className={s.share}>
-      <a className={`${s.button} ${s.whatsapp}`} href={whatsappUrl(room, links().join)} target="_blank" rel="noopener noreferrer">
-        <i className="fab fa-whatsapp" aria-hidden="true" /> Invitar por WhatsApp
-      </a>
-      <button type="button" className={s.iconButton} onClick={copy} aria-label="Copiar el link">
-        <Copy />
-      </button>
+    <div className={s.shareBox}>
+      <div className={s.share}>
+        <a className={`${s.button} ${s.whatsapp}`} href={whatsappUrl(room, links().join)} target="_blank" rel="noopener noreferrer">
+          <i className="fab fa-whatsapp" aria-hidden="true" /> Invitar por WhatsApp
+        </a>
+        <button type="button" className={s.iconButton} onClick={copy} aria-label="Copiar el link">
+          <Copy />
+        </button>
+        <button type="button" className={s.iconButton} aria-expanded={showsQr} aria-label="Mostrar el código QR" onClick={() => setShowsQr(!showsQr)}>
+          <QrCode />
+        </button>
+      </div>
+      {showsQr && <RoomQr room={room} link={links().join} />}
     </div>
   );
 }

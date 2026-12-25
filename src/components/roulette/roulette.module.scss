@@ -354,7 +354,20 @@ button[aria-pressed='true'] > .mark { background: var(--sun); color: var(--ink);
 
 .lobby { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; > p { color: var(--soft); } }
 .code { color: var(--sun); letter-spacing: 0.12em; }
+.shareBox { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .share { display: flex; gap: 10px; }
+.shell .share [aria-expanded='true'] { background: var(--cream); color: var(--ink); }
+.qr {
+  margin: 0;
+  padding: 8px 16px 18px;
+  border-radius: 16px;
+  background: #fff;
+  color: var(--ink);
+  text-align: center;
+
+  svg { display: block; width: min(100%, 300px); height: auto; margin: 0 auto; }
+  strong { display: block; font-size: 26px; letter-spacing: 0.12em; }
+}
 .avatar { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--line); font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; font-size: 28px; line-height: 1; }
 .seats {
   display: grid;
