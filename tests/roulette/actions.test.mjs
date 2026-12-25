@@ -66,11 +66,22 @@ test('the meeting word guards the room and only the host sees or changes it', ()
   for (const word of ['', 'ab', 'a'.repeat(21), 'no-vale', 7]) assert.throws(() => cleanWord(word), status(400));
 });
 
-test('songs go from three to nine, genres and artists stay at three', () => {
+test('songs go from three to fifteen, genres and artists stay at three', () => {
   const songs = (count) => Array.from({ length: count }, (_, i) => ({ id: `s${i}`, title: `T${i}`, artist: 'X' }));
   const join = (change) => run(room, 'join', { payload: { name: 'Ana', ...picks, ...change } });
-  for (const count of [3, 5, 9]) assert.equal(join({ songs: songs(count) }).players[0].songs.length, count);
-  for (const count of [2, 10]) assert.throws(() => join({ songs: songs(count) }), status(400));
+  for (const count of [3, 9, 15]) assert.equal(join({ songs: songs(count) }).players[0].songs.length, count);
+  for (const count of [2, 16]) assert.throws(() => join({ songs: songs(count) }), status(400));
   const genres = ['1', '2', '3', '4'].map((id) => ({ id, name: id }));
   assert.throws(() => join({ genres }), status(400));
+});
+
+test('control characters and odd cover links are dropped before saving', () => {
+  const [first, ...rest] = picks.songs;
+  const host = 'https://is1-ssl.mzstatic.com/image/';
+  const join = (art) =>
+    run(room, 'join', { payload: { name: 'Ana', ...picks, songs: [{ ...first, title: 'A\u0001\u0002B', art }, ...rest] } });
+  const [song] = join(`${host}a/300x300bb.jpg`).players[0].songs;
+  assert.equal(song.title, 'A B');
+  assert.equal(song.art, `${host}a/300x300bb.jpg`);
+  assert.equal(join(`${host}\u0001"x`).players[0].songs[0].art, null);
 });

@@ -15,8 +15,8 @@ function seeded(seed) {
 
 const newPlayer = (id, random) => {
   const songs = new Set();
-  const total = 3 + Math.floor(random() * 7);
-  while (songs.size < total) songs.add(`s${Math.floor(random() * 12)}`);
+  const total = 3 + Math.floor(random() * 13);
+  while (songs.size < total) songs.add(`s${Math.floor(random() * 20)}`);
   return {
     id,
     name: id,

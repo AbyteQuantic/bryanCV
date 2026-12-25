@@ -75,15 +75,15 @@ test('personal mode sings the three own songs before repeating', () => {
   assert.notEqual(fourth.song.id, last.song.id);
 });
 
-test('nine songs last nine rounds without repeating', () => {
-  const nine = Array.from({ length: 9 }, (_, i) => `n${i}`);
-  let room = g.startGame(roomWith([player('a', nine), player('b')]));
-  for (let round = 1; round <= 9; round += 1) {
+test('fifteen songs last fifteen rounds without repeating', () => {
+  const fifteen = Array.from({ length: 15 }, (_, i) => `n${i}`).sort();
+  let room = g.startGame(roomWith([player('a', fifteen), player('b')]));
+  for (let round = 1; round <= 15; round += 1) {
     room = playRound(room);
-    if (round < 9) room = g.nextRound(room);
+    if (round < 15) room = g.nextRound(room);
   }
   const own = room.history.filter((h) => h.playerId === 'a').map((h) => h.song.id);
-  assert.deepEqual(own.sort(), nine);
+  assert.deepEqual(own.sort(), fifteen);
 });
 
 test('global mode uses the whole bag once, shared songs count once, then restarts', () => {
@@ -256,10 +256,10 @@ test('the singer spins their own song; nobody else can, except the host', () => 
   assert.equal(g.skipTurn(ready, { turnId }).turn, null);
 });
 
-test('the global wheel mixes songs from everyone, twelve at most, and forgets people who left', () => {
+test('the global wheel mixes songs from everyone, fifteen at most, and forgets people who left', () => {
   const ids = ['a', 'b', 'c', 'd', 'e', 'f'];
   const room = drawSinger(g.startGame(g.updateSettings(roomWith(ids), { mode: 'global' })));
-  assert.equal(room.turn.options.length, 12);
+  assert.equal(room.turn.options.length, 15);
   assert.ok(new Set(room.turn.options.map((o) => o.id[0])).size > 1);
   const gone = ids.filter((id) => id !== room.turn.playerId).reduce((acc, id) => g.removePlayer(acc, id), room);
   const spun = g.spinSong(gone, { turnId: room.turn.id, now: 0, random: Math.random });

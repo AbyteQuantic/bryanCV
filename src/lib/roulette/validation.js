@@ -2,14 +2,14 @@ import { GameError, LIMITS, MODES } from './game.js';
 
 export const AVATARS = ['🎤', '🦜', '🔥', '🐯', '🌵', '👑', '🦄', '🍍', '🎸', '🐙', '⚡', '🪩', '🦩', '🍹', '😎', '🎺'];
 
-const ART_HOST = /^https:\/\/[a-z0-9-]+\.mzstatic\.com\//;
+const ART_HOST = /^https:\/\/[a-z0-9-]+\.mzstatic\.com\/[\w./%~-]+$/;
 
 const bad = (message) => {
   throw new GameError(message, 400);
 };
 
 export function cleanText(value, { label, min = 1, max }) {
-  const text = typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '';
+  const text = typeof value === 'string' ? value.replace(/[\p{Cc}\p{Cs}\s]+/gu, ' ').trim() : '';
   if (text.length < min || text.length > max) bad(`${label}: entre ${min} y ${max} caracteres`);
   return text;
 }

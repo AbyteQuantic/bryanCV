@@ -143,7 +143,8 @@ export default function AdminBar({ room, act, links, notify, revealing }) {
             <ul className={s.people}>
               {room.players.map((player) => (
                 <li key={player.id}>
-                  <span aria-hidden="true">{player.avatar}</span> {player.name}
+                  <span aria-hidden="true">{player.avatar}</span>
+                  <span className={s.personName}>{player.name}</span>
                   {room.isHost && (
                     <button type="button" className={s.crown} aria-pressed={player.isCoAdmin} aria-label={`Coadministra: ${player.name}`} onClick={() => run('coAdmin', { playerId: player.id, isCoAdmin: !player.isCoAdmin })}>
                       <Crown size={18} />

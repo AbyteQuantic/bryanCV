@@ -94,19 +94,19 @@ function SongCard({ room, turn, players, mine }) {
   const others = turn.proposers.filter((id) => id !== turn.playerId).map((id) => players.get(id)?.name).filter(Boolean);
   return (
     <motion.section className={s.songCard} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', damping: 14 }}>
-      <Cover song={turn.song} size={104} />
+      <Cover song={turn.song} size={96} />
       <div>
         <h2>{turn.song.title}</h2>
         <p>{turn.song.artist}</p>
         {room.roundMode === 'global' && others.length > 0 && !turn.proposers.includes(turn.playerId) && (
           <p className={s.proposer}>La propuso {others.join(' y ')}</p>
         )}
-        {(mine || room.isAdmin) && turn.status === 'singing' && (
-          <a href={karaokeUrl(turn.song)} target="_blank" rel="noopener noreferrer">
-            Buscar la pista en YouTube <ExternalLink size={16} />
-          </a>
-        )}
       </div>
+      {(mine || room.isAdmin) && turn.status === 'singing' && (
+        <a href={karaokeUrl(turn.song)} target="_blank" rel="noopener noreferrer">
+          Buscar la pista en YouTube <ExternalLink size={16} />
+        </a>
+      )}
     </motion.section>
   );
 }
@@ -190,7 +190,7 @@ export default function Stage({ room, act, reveal, offset }) {
   const choosing = turn.status === 'ready' || reveal.step === 'song';
 
   return (
-    <div className={s.stage}>
+    <div className={s.stage} data-choosing={choosing || undefined}>
       <motion.header key={turn.id} className={s.singer} data-mine={mine || undefined} initial={{ scale: 1.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', damping: 13 }}>
         <span className={s.avatar} aria-hidden="true">{singer?.avatar}</span>
         <h1>{mine ? '¡Te toca!' : singer?.name}</h1>

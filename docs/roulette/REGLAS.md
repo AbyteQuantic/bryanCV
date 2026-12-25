@@ -8,7 +8,7 @@ El motor está en `src/lib/roulette/game.js`; sus pruebas y las de permisos, en 
 ## Sala e inscripción
 
 1. El administrador define el cupo (2 a 30) y lo puede cambiar después, nunca por debajo de los inscritos.
-2. Comparte un link por WhatsApp. Cada persona escoge 3 géneros, 3 bandas y de 3 a 9 canciones. Los géneros
+2. Comparte un link por WhatsApp. Cada persona escoge 3 géneros, 3 bandas y de 3 a 15 canciones. Los géneros
    sugieren bandas y las bandas sugieren canciones; en el sorteo solo entran las canciones.
 3. La inscripción cuenta cuando está completa. Solo entonces ocupa cupo, entra a los turnos y vota.
 4. El administrador también puede inscribirse; ocupa un cupo.
@@ -39,7 +39,7 @@ El motor está en `src/lib/roulette/game.js`; sus pruebas y las de permisos, en 
       Quien escogió más canciones aporta más a la bolsa.
 13. Sale siempre una de las menos cantadas de la bolsa: por esa persona en modo personal, por cualquiera
     en global. Así no se repite ninguna hasta agotar la bolsa, y al agotarla vuelve a empezar.
-    La ruleta muestra solo las que pueden salir, hasta 12 a la vez. Al reiniciar la bolsa, la última que se cantó no sale de primera.
+    La ruleta muestra solo las que pueden salir, hasta 15 a la vez. Al reiniciar la bolsa, la última que se cantó no sale de primera.
 14. Cada participante tiene un comodín por partida para cambiar su canción. El administrador puede
     cambiarla cuando haga falta. En ambos casos se borran los votos de ese turno, y la canción
     descartada no vuelve a salir en él si hay otra. Solo se puede antes de marcar que terminó de cantar.

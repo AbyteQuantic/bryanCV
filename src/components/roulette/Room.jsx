@@ -45,7 +45,8 @@ function RoomTab({ room, act, links, notify, onJoin }) {
       <ul className={s.people}>
         {room.players.map((player) => (
           <li key={player.id}>
-            <span aria-hidden="true">{player.avatar}</span> {player.name}
+            <span aria-hidden="true">{player.avatar}</span>
+            <span className={s.personName}>{player.name}</span>
             <small>{[player.isCoAdmin && 'Coadministra', pending.has(player.id) && 'Le falta cantar'].filter(Boolean).join(', ')}</small>
           </li>
         ))}
