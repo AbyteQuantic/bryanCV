@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, Plus, Search, X } from 'lucide-react';
+import { Check, Plus, Search } from 'lucide-react';
+import PickedList from './PickedList';
 import { Cover } from './ui';
 import s from './roulette.module.scss';
 
-const PER_ROW = 3;
 const DEBOUNCE_MS = 350;
 
 const titleOf = (item) => item.title ?? item.name;
@@ -63,30 +63,19 @@ export default function PickStep({ min, max = min, picked, onChange, search, sug
     }
   };
 
-  const slots = Math.min(max, Math.max(min, Math.ceil((picked.length + 1) / PER_ROW) * PER_ROW));
   const searching = query.length >= 2;
   const items = searching ? found.items : ideas;
   const custom = makeCustom && searching && ['ready', 'failed'].includes(found.state) ? makeCustom(customId(query), query) : null;
 
   return (
     <div className={s.pickStep}>
-      <ol className={s.slots}>
-        {Array.from({ length: slots }, (_, i) => {
-          const item = picked[i];
-          return (
-            <li key={item?.id ?? `empty-${i}`} className={item ? s.slotFull : s.slot}>
-              {item ? (
-                <button type="button" onClick={() => toggle(item)} aria-label={`Quitar ${titleOf(item)}`}>
-                  <span>{titleOf(item)}</span>
-                  <X size={16} />
-                </button>
-              ) : (
-                <span>{i + 1}</span>
-              )}
-            </li>
-          );
-        })}
-      </ol>
+      <PickedList picked={picked} min={min} max={max} onRemove={toggle} />
+      {max > min && (
+        <p className={s.count} role="status">
+          <strong>{picked.length} de {max}</strong>
+          {picked.length >= max ? '. Quita una si quieres cambiarla.' : picked.length < min ? `. Mínimo ${min}.` : ''}
+        </p>
+      )}
 
       <label className={s.search}>
         <Search aria-hidden="true" />

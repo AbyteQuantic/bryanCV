@@ -22,11 +22,22 @@ const TEXT_END = 87;
 const TEXT_SPACE = 63;
 const MAX_CHARS = 14;
 const shorten = (name) => (name.length > MAX_CHARS ? `${name.slice(0, MAX_CHARS - 1).trim()}…` : name);
+const withoutNotes = (name) => name.replace(/\s*[([].*$/, '') || name;
+
+function labelsFor(entries) {
+  const plain = entries.map((entry) => withoutNotes(entry.name));
+  return entries.map((entry, i) => {
+    const isRepeated = plain.filter((name) => name === plain[i]).length > 1;
+    const note = entry.name.slice(plain[i].length).replace(/[()[\]]/g, '').trim();
+    return shorten(isRepeated && note ? `${plain[i].slice(0, Math.max(4, MAX_CHARS - 2 - note.length)).trim()}… ${note}` : plain[i]);
+  });
+}
 const sizeFor = (label, total) =>
   Math.min(12, Math.max(5.5, 26 - total * 1.1), TEXT_SPACE / (label.length * 0.6)).toFixed(1);
 
 export default function Wheel({ entries, winnerId = null, spinKey = 'idle', spinMs = 0, idle = false }) {
   const total = entries.length;
+  const labels = labelsFor(entries);
   const angle = 360 / Math.max(1, total);
   const index = entries.findIndex((entry) => entry.id === winnerId);
   const target = index >= 0 ? 360 * TURNS - (index + 0.5) * angle : 0;
@@ -58,9 +69,9 @@ export default function Wheel({ entries, winnerId = null, spinKey = 'idle', spin
               x={TEXT_END}
               textAnchor="end"
               dominantBaseline="central"
-              fontSize={sizeFor(shorten(entry.name), total)}
+              fontSize={sizeFor(labels[i], total)}
             >
-              {shorten(entry.name)}
+              {labels[i]}
             </text>
           ))}
         </motion.g>

@@ -61,8 +61,8 @@ export function buildQuery(type, value) {
 
     case 'artistSongs':
       return {
-        url: `${BASE}/lookup?${new URLSearchParams({ id: value, entity: 'song', country: COUNTRY, limit: '12' })}`,
-        parse: (data) => toSongs(data.results).slice(0, 8),
+        url: `${BASE}/lookup?${new URLSearchParams({ id: value, entity: 'song', country: COUNTRY, limit: '20' })}`,
+        parse: (data) => toSongs(data.results).slice(0, 12),
       };
 
     case 'genreArtists':

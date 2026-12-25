@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Copy, Pencil } from 'lucide-react';
 import { RegisterPhone } from './PhoneField';
@@ -19,6 +20,30 @@ export function ShareButtons({ room, links, notify }) {
         <Copy />
       </button>
     </div>
+  );
+}
+
+const SONGS_SHOWN = 5;
+
+function MySongs({ songs }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const isLong = songs.length > SONGS_SHOWN + 1;
+  return (
+    <>
+      <ul>
+        {(isLong && !isOpen ? songs.slice(0, SONGS_SHOWN) : songs).map((song) => (
+          <li key={song.id}>
+            <strong>{song.title}</strong>
+            <small>{song.artist}</small>
+          </li>
+        ))}
+      </ul>
+      {isLong && (
+        <button type="button" className={s.more} aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>
+          {isOpen ? 'Ver menos' : `Ver las ${songs.length}`}
+        </button>
+      )}
+    </>
   );
 }
 
@@ -85,18 +110,12 @@ export default function Lobby({ room, act, links, notify, onJoin }) {
       {room.me && (
         <section className={s.mine}>
           <header>
-            <h2>Tus canciones</h2>
+            <h2>Tus {room.me.songs.length} canciones</h2>
             <button type="button" onClick={onJoin}>
               <Pencil size={16} /> Cambiar
             </button>
           </header>
-          <ul>
-            {room.me.songs.map((song) => (
-              <li key={song.id}>
-                <strong>{song.title}</strong> {song.artist}
-              </li>
-            ))}
-          </ul>
+          <MySongs songs={room.me.songs} />
         </section>
       )}
       {!room.isAdmin && <p className={s.note}>Quien organiza da la salida. No cierres esta página.</p>}

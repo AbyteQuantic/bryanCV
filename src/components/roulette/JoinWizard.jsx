@@ -129,7 +129,7 @@ export default function JoinWizard({ room, act, notify, onDone, onCancel }) {
     if (busy) return 'Guardando';
     if (!isText && left > 0) return left === 1 ? 'Falta 1' : `Faltan ${left}`;
     if (!isLast) return 'Seguir';
-    return editing ? 'Guardar cambios' : 'Entrar a la fiesta';
+    return `${editing ? 'Guardar cambios' : 'Entrar a la fiesta'} (${draft.songs.length})`;
   };
 
   return (
