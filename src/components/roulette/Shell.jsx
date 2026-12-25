@@ -26,6 +26,7 @@ export default function Shell({ title, description, toast, children }) {
         <title>{title}</title>
         <meta key="description" name="description" content={description} />
         <meta key="robots" name="robots" content="noindex" />
+        <meta key="google" name="google" content="notranslate" />
         <meta key="theme" name="theme-color" content={BACKGROUND} />
         <meta key="viewport" name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta key="og:title" property="og:title" content={title} />
@@ -33,7 +34,7 @@ export default function Shell({ title, description, toast, children }) {
         <meta key="og:image" property="og:image" content={`${SITE}/img/roulette/og.jpg`} />
         <meta key="og:type" property="og:type" content="website" />
       </Head>
-      <div className={`${body.variable} ${s.shell}`}>
+      <div className={`${body.variable} ${s.shell} notranslate`} translate="no">
         <main className={s.main}>{children}</main>
         <div id="roulette-layer" />
         <div className={s.toasts} role="status">

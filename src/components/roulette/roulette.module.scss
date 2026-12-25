@@ -68,7 +68,7 @@
 }
 
 .main { max-width: 520px; margin: 0 auto; padding: 20px 18px calc(28px + env(safe-area-inset-bottom)); overflow-x: clip; }
-.screen { display: grid; gap: 22px; }
+.screen { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
 .screen[data-docked] { padding-bottom: 96px; }
 
 /* ── Controls ── */
@@ -403,7 +403,7 @@ button[aria-pressed='true'] > .mark { background: var(--sun); color: var(--ink);
   button { min-height: 44px; border-radius: 999px; font-weight: 700; color: var(--soft); }
   button[aria-current] { background: var(--cream); color: var(--ink); }
 }
-.stage, .stageBody { display: grid; gap: 20px; text-align: center; }
+.stage, .stageBody { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; text-align: center; }
 .singer {
   display: flex;
   align-items: center;
@@ -432,6 +432,7 @@ button[aria-pressed='true'] > .mark { background: var(--sun); color: var(--ink);
 .singer[data-mine] { color: var(--sun); .avatar { background: var(--coral); } }
 .songCard {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: 14px;
 
@@ -486,7 +487,7 @@ button[aria-pressed='true'] > .mark { background: var(--sun); color: var(--ink);
 
 /* ── Ranking ── */
 
-.finale { display: grid; gap: 20px; h1 { text-align: center; } }
+.finale { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; h1 { text-align: center; } }
 .ranking {
   display: grid;
   gap: 2px;
