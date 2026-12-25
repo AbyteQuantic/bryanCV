@@ -4,12 +4,15 @@ import { ArrowLeft } from 'lucide-react';
 import { LIMITS } from '@library/roulette/game';
 import { AVATARS } from '@library/roulette/validation';
 import PickStep from './PickStep';
+import { PhoneField } from './PhoneField';
 import { Button } from './ui';
+import { readPhone, savePhone } from './useRoom';
 import { popularGenres, searchGenres, searchMusic, suggestArtists, suggestSongs } from './music';
 import s from './roulette.module.scss';
 
-const EMPTY = { name: '', avatar: AVATARS[0], genres: [], artists: [], songs: [] };
-const STEPS = ['name', 'genres', 'artists', 'songs'];
+const EMPTY = { phone: '', name: '', avatar: AVATARS[0], genres: [], artists: [], songs: [] };
+const STEPS = ['phone', 'name', 'genres', 'artists', 'songs'];
+const FIRST_PICK = STEPS.indexOf('genres');
 
 const findArtists = (term, signal) => searchMusic('artist', term, signal);
 const findSongs = (term, signal) => searchMusic('song', term, signal);
@@ -18,8 +21,9 @@ const customArtist = (id, name) => ({ id, name });
 const customSong = (id, title) => ({ id, title, artist: '', art: null });
 
 const firstUnfinished = (draft) => {
-  if (!draft.name.trim()) return 0;
-  const index = STEPS.findIndex((id, i) => i > 0 && draft[id].length < LIMITS.picks);
+  if (!draft.phone.trim()) return 0;
+  if (!draft.name.trim()) return 1;
+  const index = STEPS.findIndex((id, i) => i >= FIRST_PICK && draft[id].length < LIMITS.picks);
   return index === -1 ? STEPS.length - 1 : index;
 };
 
@@ -39,18 +43,19 @@ const saveDraft = (code, draft) => {
   }
 };
 
-export default function JoinWizard({ room, act, onDone, onCancel }) {
+export default function JoinWizard({ room, act, notify, onDone, onCancel }) {
   const editing = room.me;
   const [draft, setDraft] = useState(() => (editing ? { ...EMPTY, ...editing } : EMPTY));
-  const [step, setStep] = useState(editing ? 1 : 0);
+  const [step, setStep] = useState(editing ? FIRST_PICK : 0);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     const saved = !editing && readDraft(room.code);
-    if (!saved) return;
-    const restored = { ...EMPTY, ...saved };
+    if (editing) return;
+    const restored = { ...EMPTY, ...saved, phone: saved?.phone || readPhone() };
     setDraft(restored);
-    setStep(firstUnfinished(restored));
+    const isComplete = STEPS.slice(FIRST_PICK).every((id) => restored[id].length >= LIMITS.picks);
+    setStep(saved?.phone && !isComplete ? firstUnfinished(restored) : 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -65,13 +70,41 @@ export default function JoinWizard({ room, act, onDone, onCancel }) {
   const songIdeas = useCallback((signal) => suggestSongs(artists, signal), [artists]);
 
   const current = STEPS[step];
-  const ready = current === 'name' ? draft.name.trim().length > 0 : draft[current].length >= LIMITS.picks;
-  const firstStep = editing ? 1 : 0;
+  const isText = current === 'phone' || current === 'name';
+  const ready = isText ? draft[current].trim().length >= (current === 'phone' ? 8 : 1) : draft[current].length >= LIMITS.picks;
+  const firstStep = editing ? FIRST_PICK : 0;
   const isLast = step === STEPS.length - 1;
+
+  const recognize = async () => {
+    setBusy(true);
+    const answer = await act('recognize', { phone: draft.phone });
+    setBusy(false);
+    if (!answer) return;
+    savePhone(draft.phone);
+    if (answer.playerToken) {
+      notify(`Hola otra vez, ${answer.room.me.name}. Este es tu lugar`);
+      onDone();
+      return;
+    }
+    if (!answer.profile) {
+      if (answer.isKnown) notify('Ese celular ya tiene récord. Escoge tu nombre y tus canciones otra vez');
+      change({});
+      setStep(draft.name.trim() ? firstUnfinished(draft) : 1);
+      return;
+    }
+    const known = { ...draft, ...answer.profile };
+    change(known);
+    setStep(firstUnfinished(known));
+    notify(`Hola otra vez, ${answer.profile.name}. Revisa tus canciones`);
+  };
 
   const next = async (event) => {
     event.preventDefault();
     if (!ready) return;
+    if (current === 'phone') {
+      await recognize();
+      return;
+    }
     if (!isLast) {
       setStep(step + 1);
       window.scrollTo({ top: 0 });
@@ -84,6 +117,7 @@ export default function JoinWizard({ room, act, onDone, onCancel }) {
   };
 
   const titles = {
+    phone: ['Tu celular', 'Si ya jugaste, traemos tu nombre y tus canciones.'],
     name: ['¿Quién canta?', `Te estás inscribiendo en ${room.name}.`],
     genres: ['Tus 3 géneros', 'Con ellos te sugerimos bandas.'],
     artists: ['Tus 3 bandas o cantantes', 'Con ellos te sugerimos canciones.'],
@@ -93,7 +127,7 @@ export default function JoinWizard({ room, act, onDone, onCancel }) {
   const left = LIMITS.picks - (draft[current]?.length ?? 0);
   const nextLabel = () => {
     if (busy) return 'Guardando';
-    if (current !== 'name' && left > 0) return left === 1 ? 'Falta 1' : `Faltan ${left}`;
+    if (!isText && left > 0) return left === 1 ? 'Falta 1' : `Faltan ${left}`;
     if (!isLast) return 'Seguir';
     return editing ? 'Guardar cambios' : 'Entrar a la fiesta';
   };
@@ -109,7 +143,7 @@ export default function JoinWizard({ room, act, onDone, onCancel }) {
         >
           <ArrowLeft />
         </button>
-        <div className={s.progress} role="progressbar" aria-valuemin={1} aria-valuemax={4} aria-valuenow={step + 1} aria-label="Avance de la inscripción">
+        <div className={s.progress} role="progressbar" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={step + 1} aria-label="Avance de la inscripción">
           {STEPS.map((id, i) => (
             <span key={id} data-on={i <= step || undefined} />
           ))}
@@ -121,6 +155,7 @@ export default function JoinWizard({ room, act, onDone, onCancel }) {
           <h1>{titles[current][0]}</h1>
           <p>{titles[current][1]}</p>
 
+          {current === 'phone' && <PhoneField value={draft.phone} onChange={(phone) => change({ phone })} />}
           {current === 'name' && (
             <>
               <label className={s.field}>

@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { Copy, Pencil } from 'lucide-react';
+import { RegisterPhone } from './PhoneField';
 import { Button } from './ui';
 import { copyText, whatsappUrl } from './share';
 import s from './roulette.module.scss';
@@ -31,7 +32,7 @@ function Seat({ player }) {
   );
 }
 
-export default function Lobby({ room, links, notify, onJoin }) {
+export default function Lobby({ room, act, links, notify, onJoin }) {
   const empty = Math.max(0, room.capacity - room.players.length);
   const full = empty === 0;
 
@@ -78,6 +79,8 @@ export default function Lobby({ room, links, notify, onJoin }) {
           </li>
         ))}
       </ul>
+
+      {room.me && !room.me.isRegistered && <RegisterPhone act={act} notify={notify} />}
 
       {room.me && (
         <section className={s.mine}>

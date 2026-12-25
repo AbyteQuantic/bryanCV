@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
-import { Settings2, Shuffle, X } from 'lucide-react';
+import { Crown, Settings2, Shuffle, X } from 'lucide-react';
 import { ShareButtons } from './Lobby';
 import { Button, ConfirmButton, Sheet, Stepper } from './ui';
 import { plainWord } from '@library/roulette/validation';
@@ -20,9 +20,14 @@ function nextMove(room) {
   if (phase === 'finished') {
     return { label: 'Seguir jugando', action: pending.length ? 'resume' : 'nextRound' };
   }
+  if (turn?.status === 'ready') {
+    const isMine = room.me?.id === turn.playerId;
+    const singer = players.find((player) => player.id === turn.playerId);
+    return { label: isMine ? 'Girar la ruleta' : `Girar por ${singer?.name}`, isBackup: !isMine, action: 'spinSong', payload: { turnId: turn.id } };
+  }
   if (turn?.status === 'singing') return { label: 'Terminó de cantar', action: 'finishSinging', payload: { turnId: turn.id } };
   if (turn?.status === 'rating') return { label: 'Cerrar votación', action: 'closeVoting', payload: { turnId: turn.id } };
-  if (pending.length) return { label: 'Girar la ruleta', action: 'spin', payload: { previousTurnId: turn?.id ?? null } };
+  if (pending.length) return { label: 'Sortear quién canta', action: 'spin', payload: { previousTurnId: turn?.id ?? null } };
   return { label: `Empezar la ronda ${room.round + 1}`, action: 'nextRound' };
 }
 
@@ -78,6 +83,7 @@ export default function AdminBar({ room, act, links, notify, revealing }) {
   const move = nextMove(room);
   const { turn } = room;
   const singing = turn?.status === 'singing' && !revealing;
+  const canSkip = ['ready', 'singing'].includes(turn?.status) && !revealing;
   const between = room.phase === 'playing' && (!turn || turn.status === 'closed');
 
   const run = async (action, payload) => {
@@ -103,7 +109,7 @@ export default function AdminBar({ room, act, links, notify, revealing }) {
         {between && room.history.length > 0 && !room.pending.length && (
           <Button variant="quiet" busy={busy} onClick={() => run('finish')}>Ver podio</Button>
         )}
-        <Button busy={busy} disabled={move.disabled || revealing} onClick={() => run(move.action, move.payload)}>
+        <Button variant={move.isBackup && !revealing ? 'quiet' : 'primary'} busy={busy} disabled={move.disabled || revealing} onClick={() => run(move.action, move.payload)}>
           {revealing ? 'Girando' : move.label}
         </Button>
         <button type="button" className={s.iconButton} onClick={() => setOpen(true)} aria-label="Opciones del administrador">
@@ -115,9 +121,9 @@ export default function AdminBar({ room, act, links, notify, revealing }) {
         <ModeSwitch room={room} act={act} />
         <WordForm room={room} act={act} notify={notify} />
 
-        {singing && (
+        {canSkip && (
           <div className={s.sheetRow}>
-            <Button variant="quiet" busy={busy} onClick={() => runAndClose('changeSong', { turnId: turn.id })}>Cambiar canción</Button>
+            {singing && <Button variant="quiet" busy={busy} onClick={() => runAndClose('changeSong', { turnId: turn.id })}>Cambiar canción</Button>}
             <Button variant="quiet" busy={busy} onClick={() => runAndClose('skip', { turnId: turn.id })}>Saltar turno</Button>
           </div>
         )}
@@ -128,15 +134,21 @@ export default function AdminBar({ room, act, links, notify, revealing }) {
         </div>
 
         <ShareButtons room={room} links={links} notify={notify} />
-        <Button variant="quiet" onClick={copyAdminLink}>Copiar link de administrador</Button>
+        {room.isHost && <Button variant="quiet" onClick={copyAdminLink}>Copiar link de administrador</Button>}
 
         {room.players.length > 0 && (
           <>
             <h3>Inscritos</h3>
+            {room.isHost && <p className={s.hint}>Toca la corona para que alguien te ayude a administrar. Podrá girar, saltar turnos y cambiar la palabra, pero no vaciar ni eliminar la sala.</p>}
             <ul className={s.people}>
               {room.players.map((player) => (
                 <li key={player.id}>
                   <span aria-hidden="true">{player.avatar}</span> {player.name}
+                  {room.isHost && (
+                    <button type="button" className={s.crown} aria-pressed={player.isCoAdmin} aria-label={`Coadministra: ${player.name}`} onClick={() => run('coAdmin', { playerId: player.id, isCoAdmin: !player.isCoAdmin })}>
+                      <Crown size={18} />
+                    </button>
+                  )}
                   <ConfirmButton question="¿Sacar?" aria-label={`Sacar a ${player.name}`} disabled={revealing} onConfirm={() => run('remove', { playerId: player.id })}>
                     <X size={18} />
                   </ConfirmButton>
@@ -154,8 +166,8 @@ export default function AdminBar({ room, act, links, notify, revealing }) {
           {room.phase !== 'lobby' && (
             <ConfirmButton question="¿Borrar turnos y puntajes?" onConfirm={() => runAndClose('restart')}>Otra partida, misma gente</ConfirmButton>
           )}
-          <ConfirmButton question="¿Borrar también a los inscritos?" onConfirm={() => runAndClose('clear')}>Vaciar la sala</ConfirmButton>
-          <ConfirmButton question="¿Eliminar la sala para siempre?" onConfirm={destroy}>Eliminar sala y crear otra</ConfirmButton>
+          {room.isHost && <ConfirmButton question="¿Borrar también a los inscritos?" onConfirm={() => runAndClose('clear')}>Vaciar la sala</ConfirmButton>}
+          {room.isHost && <ConfirmButton question="¿Eliminar la sala para siempre?" onConfirm={destroy}>Eliminar sala y crear otra</ConfirmButton>}
         </div>
       </Sheet>
     </>

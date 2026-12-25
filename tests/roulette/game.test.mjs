@@ -20,8 +20,12 @@ const roomWith = (ids, capacity = 10) =>
   );
 
 let counter = 0;
-const spin = (room, random = Math.random) =>
+const drawSinger = (room, random = Math.random) =>
   g.spin(room, { previousTurnId: room.turn?.id ?? null, turnId: `t${++counter}`, now: 0, random });
+const spin = (room, random = Math.random) => {
+  const ready = drawSinger(room, random);
+  return g.spinSong(ready, { turnId: ready.turn.id, now: 0, random });
+};
 
 const rate = (room, stars) => {
   const turnId = room.turn.id;
@@ -228,4 +232,44 @@ test('the public view hides secrets, other votes and upcoming songs', () => {
   assert.equal(view.me.vote, null);
   assert.ok(view.players.every((p) => p.songs === undefined));
   assert.equal(g.publicView(room, { playerId: v1 }).me.vote, 2);
+});
+
+test('the singer spins their own song; nobody else can, except the host', () => {
+  const ready = drawSinger(g.startGame(roomWith(['a', 'b', 'c'])));
+  const { id: turnId, playerId, options } = ready.turn;
+  const other = ready.players.find((p) => p.id !== playerId).id;
+  const spinAs = (byPlayerId) => g.spinSong(ready, { turnId, now: 5, random: Math.random, byPlayerId });
+
+  assert.equal(ready.turn.status, 'ready');
+  assert.equal(ready.turn.song, null);
+  assert.deepEqual(options.map((o) => o.id).sort(), [`${playerId}1`, `${playerId}2`, `${playerId}3`]);
+  assert.throws(() => spinAs(other), /quien tiene el turno/);
+  assert.throws(() => g.vote(ready, { turnId, playerId: other, stars: 5 }), /no sale la canción/);
+  assert.throws(() => g.finishSinging(ready, { turnId, now: 0 }), /no sale la canción/);
+  assert.throws(() => g.changeSong(ready, { turnId, now: 0, random: Math.random }), /no sale la canción/);
+
+  for (const spun of [spinAs(playerId), spinAs(null)]) {
+    assert.ok(options.some((o) => o.id === spun.turn.song.id));
+    assert.equal(spun.turn.songAt, 5);
+    assert.throws(() => g.spinSong(spun, { turnId, now: 6, random: Math.random }), /ya giró/);
+  }
+  assert.equal(g.skipTurn(ready, { turnId }).turn, null);
+});
+
+test('the global wheel mixes songs from everyone, twelve at most, and forgets people who left', () => {
+  const ids = ['a', 'b', 'c', 'd', 'e', 'f'];
+  const room = drawSinger(g.startGame(g.updateSettings(roomWith(ids), { mode: 'global' })));
+  assert.equal(room.turn.options.length, 12);
+  assert.ok(new Set(room.turn.options.map((o) => o.id[0])).size > 1);
+  const gone = ids.filter((id) => id !== room.turn.playerId).reduce((acc, id) => g.removePlayer(acc, id), room);
+  const spun = g.spinSong(gone, { turnId: room.turn.id, now: 0, random: Math.random });
+  assert.equal(spun.turn.song.id[0], room.turn.playerId);
+});
+
+test('turns saved by the previous version can still be shown', () => {
+  const room = spin(g.startGame(roomWith(['a', 'b'])));
+  const { options, songAt, ...oldTurn } = room.turn;
+  const view = g.publicView({ ...room, turn: oldTurn });
+  assert.equal(view.turn.options[0].id, room.turn.song.id);
+  assert.equal(view.turn.songAt, room.turn.startedAt);
 });

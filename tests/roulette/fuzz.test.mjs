@@ -30,7 +30,7 @@ const newPlayer = (id, random) => {
 
 const hostMoves = {
   lobby: ['start'],
-  playing: ['spin', 'finishSinging', 'closeVoting', 'nextRound', 'finish'],
+  playing: ['spin', 'spinSong', 'finishSinging', 'closeVoting', 'nextRound', 'finish'],
   finished: ['resume', 'nextRound'],
 };
 
@@ -60,11 +60,12 @@ test('random matches never break the rules nor leave the host without a move', (
       remove: () => g.removePlayer(room, anyone()),
       start: () => g.startGame(room),
       spin: () => g.spin(room, { previousTurnId: turnId() ?? null, turnId: `t${++turns}`, now, random }),
+      spinSong: () => g.spinSong(room, { turnId: turnId(), now, random }),
       vote: () => g.vote(room, { turnId: turnId(), playerId: anyone(), stars: 1 + Math.floor(random() * 5) }),
       finishSinging: () => g.finishSinging(room, { turnId: turnId(), now }),
       closeVoting: () => g.closeVoting(room, { turnId: turnId() }),
-      changeSong: () => g.changeSong(room, { turnId: turnId(), random }),
-      wildcard: () => g.changeSong(room, { turnId: turnId(), random, byPlayerId: room.turn?.playerId }),
+      changeSong: () => g.changeSong(room, { turnId: turnId(), now, random }),
+      wildcard: () => g.changeSong(room, { turnId: turnId(), now, random, byPlayerId: room.turn?.playerId }),
       skip: () => g.skipTurn(room, { turnId: turnId() }),
       mode: () => g.updateSettings(room, { mode: random() < 0.5 ? 'personal' : 'global' }),
       nextRound: () => g.nextRound(room),
@@ -80,7 +81,7 @@ test('random matches never break the rules nor leave the host without a move', (
       }
     };
 
-    const names = [...Object.keys(moves), 'join', 'join', 'vote', 'vote', 'spin', 'finishSinging'];
+    const names = [...Object.keys(moves), 'join', 'join', 'vote', 'vote', 'spin', 'spinSong', 'spinSong', 'finishSinging'];
     for (let step = 0; step < STEPS; step += 1) {
       now += Math.floor(random() * 20_000);
       const before = JSON.stringify(room);

@@ -3,6 +3,7 @@ export const LIMITS = {
   maxPlayers: 30,
   picks: 3,
   maxSongs: 9,
+  wheelSongs: 12,
   ratingMs: 45_000,
 };
 
@@ -36,11 +37,14 @@ export function createRoom({ code, name, capacity, word, adminHash, now }) {
     createdAt: now,
     mode: MODES.personal,
     players: [],
+    coAdmins: [],
     ...freshMatch(),
   };
 }
 
 const freshMatch = () => ({
+  matchId: null,
+  matchAt: null,
   phase: 'lobby',
   round: 0,
   roundMode: null,
@@ -67,6 +71,9 @@ const roundHasStarted = (room) =>
 
 export function joinRoom(room, player) {
   if (room.players.length >= room.capacity) fail('La sala ya está llena');
+  if (player.person && room.players.some((other) => other.person === player.person)) {
+    fail('Ese celular ya está inscrito. Vuelve al primer paso para recuperar tu lugar');
+  }
   const sameName = room.players.some(
     (other) => other.name.toLowerCase() === player.name.toLowerCase()
   );
@@ -81,14 +88,32 @@ export function joinRoom(room, player) {
   };
 }
 
+const changePlayer = (room, playerId, change) => ({
+  ...room,
+  players: room.players.map((player) => (player.id === playerId ? { ...player, ...change } : player)),
+});
+
+export const giveSeat = (room, playerId, tokenHash) => ({
+  ...changePlayer(room, playerId, { tokenHash }),
+  coAdmins: without(room.coAdmins ?? [], playerId),
+});
+
+export function linkPerson(room, playerId, person) {
+  if (person && room.players.some((player) => player.person === person && player.id !== playerId)) {
+    fail('Ese celular ya es de otra persona de la sala');
+  }
+  return changePlayer(room, playerId, { person });
+}
+
+export function setCoAdmin(room, playerId, isCoAdmin) {
+  if (!findPlayer(room, playerId)) fail('Esa persona ya no está en la sala', 404);
+  const others = without(room.coAdmins ?? [], playerId);
+  return { ...room, coAdmins: isCoAdmin ? [...others, playerId] : others };
+}
+
 export function updatePicks(room, playerId, picks) {
   if (room.phase !== 'lobby') fail('La partida ya empezó: las canciones quedaron fijas');
-  return {
-    ...room,
-    players: room.players.map((player) =>
-      player.id === playerId ? { ...player, ...picks } : player
-    ),
-  };
+  return changePlayer(room, playerId, picks);
 }
 
 export function removePlayer(room, playerId) {
@@ -100,15 +125,16 @@ export function removePlayer(room, playerId) {
     deferred: without(room.deferred, playerId),
     skipped: without(room.skipped, playerId),
     wildcards: without(room.wildcards, playerId),
+    coAdmins: without(room.coAdmins ?? [], playerId),
     history: room.history.filter((entry) => entry.playerId !== playerId),
     turn: room.turn?.playerId === playerId ? null : room.turn,
   };
   return closeIfEveryoneVoted(next);
 }
 
-export function startGame(room) {
+export function startGame(room, { matchId = null, now = null } = {}) {
   if (room.phase !== 'lobby') fail('La partida ya empezó');
-  return openRound({ ...room, phase: 'playing' });
+  return openRound({ ...room, matchId, matchAt: now, phase: 'playing' });
 }
 
 export function nextRound(room) {
@@ -145,7 +171,7 @@ export function resumeGame(room) {
 }
 
 export const restartMatch = (room) => ({ ...room, ...freshMatch() });
-export const clearRoom = (room) => ({ ...room, ...freshMatch(), players: [] });
+export const clearRoom = (room) => ({ ...room, ...freshMatch(), players: [], coAdmins: [] });
 
 const isTurnOpen = (room) => Boolean(room.turn) && room.turn.status !== 'closed';
 
@@ -171,15 +197,39 @@ export function spin(room, { previousTurnId, turnId, now, random }) {
       id: turnId,
       round: room.round,
       playerId,
-      song: drawSong(room, playerId, [], random),
-      draw: 1,
+      song: null,
+      songAt: null,
+      options: songOptions(room, playerId, [], random),
+      draw: 0,
       rejected: [],
-      status: 'singing',
+      status: 'ready',
       candidates: room.pending.length ? room.pending : room.deferred,
-      voters: room.players.map((player) => player.id).filter((id) => id !== playerId),
+      voters: [],
       votes: {},
       startedAt: now,
       deadline: null,
+    },
+  };
+}
+
+export function spinSong(room, { turnId, now, random, byPlayerId = null }) {
+  const turn = requireOpenTurn(room, turnId);
+  if (turn.status !== 'ready') fail('La ruleta ya giró');
+  if (byPlayerId && turn.playerId !== byPlayerId) fail('Gira quien tiene el turno', 403);
+
+  const inRoom = new Set(room.players.flatMap((player) => player.songs).map((song) => song.id));
+  const stillHere = turn.options.filter((song) => inRoom.has(song.id));
+  const options = stillHere.length ? stillHere : songOptions(room, turn.playerId, [], random);
+  return {
+    ...room,
+    turn: {
+      ...turn,
+      options,
+      song: pick(options, random),
+      songAt: now,
+      draw: 1,
+      status: 'singing',
+      voters: room.players.map((player) => player.id).filter((id) => id !== turn.playerId),
     },
   };
 }
@@ -192,7 +242,7 @@ function drawPlayer(room, random) {
   return pick(rested.length ? rested : room.pending, random);
 }
 
-function drawSong(room, playerId, rejected, random) {
+function songOptions(room, playerId, rejected, random) {
   const personal = room.roundMode === MODES.personal;
   const owners = personal ? [findPlayer(room, playerId)] : room.players;
   const bag = [...new Map(owners.flatMap((owner) => owner.songs).map((song) => [song.id, song])).values()];
@@ -206,17 +256,27 @@ function drawSong(room, playerId, rejected, random) {
   const fewest = Math.min(...pool.map(timesSung));
   const leastSung = pool.filter((song) => timesSung(song) === fewest);
   const notJustSung = leastSung.filter((song) => song.id !== sung.at(-1));
-  return pick(notJustSung.length ? notJustSung : leastSung, random);
+  return sample(notJustSung.length ? notJustSung : leastSung, LIMITS.wheelSongs, random);
 }
 
-export function changeSong(room, { turnId, random, byPlayerId = null }) {
+function sample(list, size, random) {
+  return list
+    .map((item) => ({ item, order: random() }))
+    .sort((a, b) => a.order - b.order)
+    .slice(0, size)
+    .map(({ item }) => item);
+}
+
+export function changeSong(room, { turnId, now, random, byPlayerId = null }) {
   const turn = requireOpenTurn(room, turnId);
+  if (turn.status === 'ready') fail('Todavía no sale la canción');
   if (turn.status !== 'singing') fail('Ya terminó de cantar');
   if (byPlayerId) {
     if (turn.playerId !== byPlayerId) fail('Solo quien canta puede usar su comodín', 403);
     if (room.wildcards.includes(byPlayerId)) fail('Ya usaste tu comodín en esta partida');
   }
   const rejected = [...turn.rejected, turn.song.id];
+  const options = songOptions(room, turn.playerId, rejected, random);
   return {
     ...room,
     wildcards: byPlayerId ? [...room.wildcards, byPlayerId] : room.wildcards,
@@ -225,7 +285,9 @@ export function changeSong(room, { turnId, random, byPlayerId = null }) {
       rejected,
       draw: turn.draw + 1,
       votes: {},
-      song: drawSong(room, turn.playerId, rejected, random),
+      options,
+      song: pick(options, random),
+      songAt: now,
     },
   };
 }
@@ -244,6 +306,7 @@ export function skipTurn(room, { turnId }) {
 export function finishSinging(room, { turnId, now, byPlayerId = null }) {
   const turn = requireOpenTurn(room, turnId);
   if (byPlayerId && turn.playerId !== byPlayerId) fail('Solo quien canta puede marcarlo', 403);
+  if (turn.status === 'ready') fail('Todavía no sale la canción');
   if (turn.status === 'rating') return room;
   return closeIfEveryoneVoted(
     { ...room, turn: { ...turn, status: 'rating', deadline: now + LIMITS.ratingMs } }
@@ -252,6 +315,7 @@ export function finishSinging(room, { turnId, now, byPlayerId = null }) {
 
 export function vote(room, { turnId, playerId, stars }) {
   const turn = requireOpenTurn(room, turnId);
+  if (turn.status === 'ready') fail('Todavía no sale la canción');
   if (turn.playerId === playerId) fail('No puedes calificar tu propio turno', 403);
   if (!turn.voters.includes(playerId)) fail('Entraste con el turno empezado: votas desde el siguiente', 403);
   return closeIfEveryoneVoted(
@@ -315,10 +379,10 @@ export function ranking(room) {
 
 export const lockedView = (room) => ({ v: room.v, code: room.code, name: room.name, locked: true });
 
-export function publicView(room, { playerId = null, isAdmin = false } = {}) {
+export function publicView(room, { playerId = null, isAdmin = false, isHost = false } = {}) {
   const me = playerId ? findPlayer(room, playerId) : null;
   const { turn } = room;
-  const proposers = turn
+  const proposers = turn?.song
     ? room.players.filter((player) => player.songs.some((song) => song.id === turn.song.id)).map((p) => p.id)
     : [];
   const result = turn?.status === 'closed' ? room.history.find((entry) => entry.id === turn.id) : null;
@@ -338,6 +402,7 @@ export function publicView(room, { playerId = null, isAdmin = false } = {}) {
       name,
       avatar,
       genres: genres.map((genre) => genre.name),
+      isCoAdmin: Boolean(room.coAdmins?.includes(id)),
     })),
     ranking: ranking(room),
     turn: turn && {
@@ -345,6 +410,8 @@ export function publicView(room, { playerId = null, isAdmin = false } = {}) {
       round: turn.round,
       playerId: turn.playerId,
       song: turn.song,
+      songAt: turn.songAt ?? turn.startedAt,
+      options: (turn.options ?? [turn.song]).map(({ id, title }) => ({ id, name: title })),
       draw: turn.draw,
       status: turn.status,
       candidates: turn.candidates,
@@ -363,6 +430,7 @@ export function publicView(room, { playerId = null, isAdmin = false } = {}) {
       score: votes ? stars / votes : null,
     })),
     isAdmin,
+    isHost,
     ...(isAdmin && { word: room.word }),
     me: me && {
       id: me.id,
@@ -371,6 +439,7 @@ export function publicView(room, { playerId = null, isAdmin = false } = {}) {
       genres: me.genres,
       artists: me.artists,
       songs: me.songs,
+      isRegistered: Boolean(me.person),
       wildcardUsed: room.wildcards.includes(me.id),
       vote: turn?.votes[me.id] ?? null,
     },

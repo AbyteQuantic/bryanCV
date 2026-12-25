@@ -3,8 +3,10 @@ import Link from 'next/link';
 import AdminBar from './AdminBar';
 import JoinWizard from './JoinWizard';
 import Lobby from './Lobby';
-import { Podium, RankingList } from './Ranking';
-import Stage from './Stage';
+import { RegisterPhone } from './PhoneField';
+import Podium from './Podium';
+import Stage, { SpinDock } from './Stage';
+import Standings from './Standings';
 import WordGate from './WordGate';
 import { Button, ConfirmButton } from './ui';
 import { copyText } from './share';
@@ -44,10 +46,11 @@ function RoomTab({ room, act, links, notify, onJoin }) {
         {room.players.map((player) => (
           <li key={player.id}>
             <span aria-hidden="true">{player.avatar}</span> {player.name}
-            <small>{pending.has(player.id) ? 'Le falta cantar' : ''}</small>
+            <small>{[player.isCoAdmin && 'Coadministra', pending.has(player.id) && 'Le falta cantar'].filter(Boolean).join(', ')}</small>
           </li>
         ))}
       </ul>
+      {room.me && !room.me.isRegistered && <RegisterPhone act={act} notify={notify} />}
       {room.me && (
         <div className={s.sheetStack}>
           <Button variant="quiet" onClick={copyPlace}>Pasar mi lugar a otro celular</Button>
@@ -58,16 +61,17 @@ function RoomTab({ room, act, links, notify, onJoin }) {
   );
 }
 
-export default function Room({ status, room, act, links, notify, offset }) {
+export default function Room({ status, room, act, links, loadRecords, notify, offset }) {
   const [joining, setJoining] = useState(null);
   const [watching, setWatching] = useState(false);
   const [tab, setTab] = useState('stage');
-  const step = useReveal(room, offset);
+  const reveal = useReveal(room, offset);
   const turnId = room?.turn?.id;
+  const draw = room?.turn?.draw;
 
   useEffect(() => {
     if (turnId) setTab('stage');
-  }, [turnId]);
+  }, [turnId, draw]);
 
   const phase = room?.phase;
   const isLoaded = Boolean(room);
@@ -118,6 +122,7 @@ export default function Room({ status, room, act, links, notify, offset }) {
       <JoinWizard
         room={room}
         act={act}
+        notify={notify}
         onDone={() => setJoining(null)}
         onCancel={() => {
           setJoining(null);
@@ -127,25 +132,27 @@ export default function Room({ status, room, act, links, notify, offset }) {
     );
   }
 
-  const revealing = Boolean(room.turn) && step !== 'done';
+  const revealing = Boolean(room.turn) && reveal.step !== 'done';
+  const mySpin = Boolean(room.me) && room.turn?.status === 'ready' && room.turn.playerId === room.me.id && !revealing;
   const join = () => setJoining(room.me ? 'edit' : 'join');
 
   return (
     <>
       {status === 'offline' && <p className={s.offline}>Sin conexión. Reintentando…</p>}
-      <div className={s.screen} data-admin={room.isAdmin || undefined}>
+      <div className={s.screen} data-docked={room.isAdmin || mySpin || undefined}>
         {room.phase === 'playing' && <Tabs tab={tab} onChange={setTab} />}
-        {room.phase === 'lobby' && <Lobby room={room} links={links} notify={notify} onJoin={join} />}
-        {room.phase === 'finished' && <Podium room={room} />}
-        {room.phase === 'playing' && tab === 'stage' && <Stage room={room} act={act} step={step} offset={offset} />}
+        {room.phase === 'lobby' && <Lobby room={room} act={act} links={links} notify={notify} onJoin={join} />}
+        {room.phase === 'finished' && <Podium room={room} act={act} loadRecords={loadRecords} />}
+        {room.phase === 'playing' && tab === 'stage' && <Stage room={room} act={act} reveal={reveal} offset={offset} />}
         {room.phase === 'playing' && tab === 'ranking' && (
           <div className={s.finale}>
             <h1>Así van</h1>
-            <RankingList room={room} />
+            <Standings room={room} act={act} loadRecords={loadRecords} />
           </div>
         )}
         {room.phase === 'playing' && tab === 'room' && <RoomTab room={room} act={act} links={links} notify={notify} onJoin={join} />}
       </div>
+      {mySpin && !room.isAdmin && <SpinDock room={room} act={act} />}
       {room.isAdmin && <AdminBar room={room} act={act} links={links} notify={notify} revealing={revealing} />}
     </>
   );

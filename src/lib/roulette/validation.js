@@ -21,6 +21,15 @@ export function cleanCapacity(value) {
   return value;
 }
 
+export function cleanPhone(value) {
+  const text = typeof value === 'string' ? value.trim() : '';
+  const digits = text.replace(/\D/g, '').replace(/^00/, '');
+  if (/^3\d{9}$/.test(digits)) return `57${digits}`;
+  if (/^573\d{9}$/.test(digits)) return digits;
+  const isInternational = /^(\+|00)/.test(text) && digits.length >= 8 && digits.length <= 15;
+  return isInternational ? digits : bad('Escribe tu celular de 10 dígitos. Si es de otro país, empieza con +');
+}
+
 export const plainWord = (value) =>
   typeof value === 'string'
     ? value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '').toLowerCase()

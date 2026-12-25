@@ -53,7 +53,7 @@
 
 .main { max-width: 520px; margin: 0 auto; padding: 20px 18px calc(28px + env(safe-area-inset-bottom)); overflow-x: clip; }
 .screen { display: grid; gap: 22px; }
-.screen[data-admin] { padding-bottom: 96px; }
+.screen[data-docked] { padding-bottom: 96px; }
 
 /* ── Controls ── */
 
@@ -116,7 +116,7 @@
   padding: 14px 18px calc(14px + env(safe-area-inset-bottom));
   background: linear-gradient(transparent, var(--night) 28%);
 
-  .primary { flex: 1; }
+  .primary, .accent, .quiet { flex: 1; }
 }
 
 .toasts {
@@ -333,21 +333,6 @@
   h1 { overflow-wrap: anywhere; }
 }
 .singer[data-mine] { color: var(--sun); .avatar { background: var(--coral); } }
-.reel {
-  height: 148px;
-  width: 148px;
-  margin: 0 auto;
-  overflow: hidden;
-  border-radius: var(--radius);
-  background: var(--ink);
-  box-shadow: 0 0 0 6px var(--sun);
-}
-.reelItem { display: grid; place-items: center; width: 148px; height: 148px; }
-.reelItem[data-tone]::before { content: '♪'; display: grid; place-items: center; width: 132px; height: 132px; border-radius: 10px; font-size: 72px; line-height: 1; color: var(--ink); background: var(--sun); }
-.reelItem[data-tone='1']::before { background: var(--coral); }
-.reelItem[data-tone='2']::before { background: var(--pink); }
-.reelItem[data-tone='3']::before { background: var(--mint); }
-
 .songCard {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -432,6 +417,15 @@
 .bestTurn { text-align: center; color: var(--soft); strong { color: var(--cream); } }
 .confetti { position: fixed; z-index: 40; inset: 0; pointer-events: none; }
 
+.views {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+
+  button { min-height: 44px; border-radius: 14px; font-weight: 600; color: var(--soft); box-shadow: inset 0 0 0 2px var(--line); }
+  button[aria-pressed='true'] { background: var(--mint); color: var(--ink); box-shadow: none; }
+}
+
 /* ── Host sheet ── */
 
 .backdrop { position: fixed; z-index: 50; inset: 0; background: rgb(3 18 19 / 72%); }
@@ -474,7 +468,7 @@
   gap: 4px;
 
   li { display: flex; align-items: center; gap: 10px; min-height: 52px; font-weight: 600; }
-  li > :last-child { margin-left: auto; }
+  li > :nth-last-child(1):not(.crown + *), .crown { margin-left: auto; }
   li > span { font-size: 24px; }
   .button { min-height: 44px; padding: 6px 14px; }
 }
@@ -482,3 +476,8 @@
 @media (prefers-reduced-motion: reduce) {
   .drift, .bulb, .bulbOdd, .loader { animation: none; }
 }
+
+.shell .crown { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--soft); background: var(--panel); }
+.shell .crown[aria-pressed='true'] { background: var(--sun); color: var(--ink); }
+.hint { font-size: 15px; color: var(--soft); }
+.card .field small { font-weight: 400; }
