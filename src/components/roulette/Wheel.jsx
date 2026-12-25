@@ -1,6 +1,5 @@
 import { motion } from 'framer-motion';
 import { Mic } from 'lucide-react';
-import { WHEEL_MS } from './useReveal';
 import s from './roulette.module.scss';
 
 const COLORS = ['#ffc928', '#ff5436', '#25c2a0', '#ff9cc2', '#fff3dc', '#3f8cff'];
@@ -26,7 +25,7 @@ const shorten = (name) => (name.length > MAX_CHARS ? `${name.slice(0, MAX_CHARS 
 const sizeFor = (label, total) =>
   Math.min(12, Math.max(5.5, 26 - total * 1.1), TEXT_SPACE / (label.length * 0.6)).toFixed(1);
 
-export default function Wheel({ entries, winnerId = null, idle = false }) {
+export default function Wheel({ entries, winnerId = null, spinKey = 'idle', spinMs = 0, idle = false }) {
   const total = entries.length;
   const angle = 360 / Math.max(1, total);
   const index = entries.findIndex((entry) => entry.id === winnerId);
@@ -41,11 +40,11 @@ export default function Wheel({ entries, winnerId = null, idle = false }) {
           return <circle key={i} cx={cx} cy={cy} r="2.6" className={i % 2 ? s.bulbOdd : s.bulb} />;
         })}
         <motion.g
-          key={winnerId ?? 'idle'}
+          key={winnerId ? spinKey : 'idle'}
           className={idle && !winnerId ? s.drift : undefined}
           initial={{ rotate: 0 }}
           animate={{ rotate: target }}
-          transition={{ duration: winnerId ? WHEEL_MS / 1000 : 0, ease: [0.1, 0.65, 0.08, 1] }}
+          transition={{ duration: winnerId ? spinMs / 1000 : 0, ease: [0.1, 0.65, 0.08, 1] }}
           style={{ originX: '0px', originY: '0px', transformBox: 'view-box' }}
         >
           <circle r={RADIUS} fill={COLORS[0]} />

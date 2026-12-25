@@ -1,15 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { ExternalLink, Shuffle, Star } from 'lucide-react';
 import Confetti from './Confetti';
 import Wheel from './Wheel';
-import { REEL_MS } from './useReveal';
 import { Button, Cover, Stars } from './ui';
 import { karaokeUrl } from './share';
 import s from './roulette.module.scss';
-
-const REEL_ITEMS = 14;
-const REEL_STEP = 148;
 
 const verdict = (score) => {
   if (score >= 4.5) return 'La sacó del estadio';
@@ -17,25 +13,6 @@ const verdict = (score) => {
   if (score >= 2.5) return 'Con más ensayo, sale';
   return 'Lo importante es participar';
 };
-
-function SongReel({ song }) {
-  return (
-    <div className={s.reel} aria-label="Escogiendo la canción">
-      <motion.div
-        initial={{ y: 0 }}
-        animate={{ y: -REEL_STEP * REEL_ITEMS }}
-        transition={{ duration: (REEL_MS - 300) / 1000, ease: [0.15, 0.7, 0.1, 1] }}
-      >
-        {Array.from({ length: REEL_ITEMS }, (_, i) => (
-          <span key={i} className={s.reelItem} data-tone={i % 4} aria-hidden="true" />
-        ))}
-        <span className={s.reelItem}>
-          <Cover song={song} size={132} />
-        </span>
-      </motion.div>
-    </div>
-  );
-}
 
 function VoteStars({ turn, me, act }) {
   const [choice, setChoice] = useState(me.vote);
@@ -154,31 +131,63 @@ function SingerControls({ room, turn, act }) {
   );
 }
 
-export default function Stage({ room, act, step, offset }) {
+export function SpinDock({ room, act }) {
+  const [busy, setBusy] = useState(false);
+  const spin = async () => {
+    setBusy(true);
+    await act('spinMySong', { turnId: room.turn.id });
+    setBusy(false);
+  };
+  return (
+    <div className={s.dock}>
+      <Button variant="accent" busy={busy} onClick={spin}>Girar la ruleta</Button>
+    </div>
+  );
+}
+
+function SingerWheel({ room, players, reveal }) {
+  const { turn } = room;
+  const waiting = room.pending.map((id) => players.get(id)).filter(Boolean);
+  const entries = turn ? turn.candidates.map((id) => players.get(id)).filter(Boolean) : waiting;
+  return (
+    <div className={s.stage}>
+      <h1>{turn ? '¿Quién canta?' : `Ronda ${room.round}`}</h1>
+      {entries.length > 0 && (
+        <Wheel entries={entries} winnerId={turn?.playerId} spinKey={reveal.spinKey} spinMs={reveal.spinMs} idle={!turn} />
+      )}
+      {!turn && (
+        <p className={s.note}>
+          {entries.length
+            ? `${entries.length === 1 ? 'Falta 1 persona' : `Faltan ${entries.length} personas`} por cantar. ${room.isAdmin ? 'Sortea cuando estén listos.' : 'Atentos al sorteo.'}`
+            : 'Ya cantaron todos en esta ronda.'}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function SongWheel({ room, reveal, mine, singer }) {
+  const { turn } = room;
+  const spinning = reveal.step === 'song';
+  const waitingText = mine ? 'Gira la ruleta para saber qué cantas.' : `${singer?.name} va a girar la ruleta.`;
+  return (
+    <>
+      <Wheel entries={turn.options} winnerId={spinning ? turn.song.id : null} spinKey={reveal.spinKey} spinMs={reveal.spinMs} />
+      <p className={s.note} aria-live="polite">{spinning ? '¿Qué canción será?' : waitingText}</p>
+    </>
+  );
+}
+
+export default function Stage({ room, act, reveal, offset }) {
   const players = useMemo(() => new Map(room.players.map((player) => [player.id, player])), [room.players]);
   const { turn, me } = room;
-  const singer = turn && players.get(turn.playerId);
-  const waiting = room.pending.map((id) => players.get(id)).filter(Boolean);
 
-  if (!turn || step === 'wheel') {
-    const entries = turn ? turn.candidates.map((id) => players.get(id)).filter(Boolean) : waiting;
-    return (
-      <div className={s.stage}>
-        <h1>{turn ? '¿Quién canta?' : `Ronda ${room.round}`}</h1>
-        {entries.length > 0 && <Wheel entries={entries} winnerId={turn?.playerId} idle={!turn} />}
-        {!turn && (
-          <p className={s.note}>
-            {entries.length
-              ? `${entries.length === 1 ? 'Falta 1 persona' : `Faltan ${entries.length} personas`} por cantar. ${room.isAdmin ? 'Gira cuando estén listos.' : 'Atentos a la ruleta.'}`
-              : 'Ya cantaron todos en esta ronda.'}
-          </p>
-        )}
-      </div>
-    );
-  }
+  if (!turn || reveal.step === 'singer') return <SingerWheel room={room} players={players} reveal={reveal} />;
 
+  const singer = players.get(turn.playerId);
   const mine = me?.id === turn.playerId;
   const canVote = me && !mine && turn.voters.includes(me.id) && turn.status !== 'closed';
+  const choosing = turn.status === 'ready' || reveal.step === 'song';
 
   return (
     <div className={s.stage}>
@@ -187,28 +196,24 @@ export default function Stage({ room, act, step, offset }) {
         <h1>{mine ? '¡Te toca!' : singer?.name}</h1>
       </motion.header>
 
-      <AnimatePresence mode="wait">
-        {step === 'reel' ? (
-          <motion.div key={`reel-${turn.draw}`} exit={{ opacity: 0 }}>
-            <SongReel song={turn.song} />
-          </motion.div>
-        ) : (
-          <motion.div key={`song-${turn.id}-${turn.draw}`} className={s.stageBody}>
-            <SongCard room={room} turn={turn} players={players} mine={mine} />
-            {turn.status === 'closed' ? (
-              <Result turn={turn} singer={singer} />
-            ) : (
-              <>
-                {mine && <SingerControls room={room} turn={turn} act={act} />}
-                {canVote && <VoteStars turn={turn} me={me} act={act} />}
-                {me && !mine && !canVote && <p className={s.note}>Llegaste con el turno empezado. Votas desde el siguiente.</p>}
-                {turn.status === 'rating' && <Countdown deadline={turn.deadline} offset={offset} />}
-                <Voters turn={turn} players={players} />
-              </>
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {choosing ? (
+        <SongWheel room={room} reveal={reveal} mine={mine} singer={singer} />
+      ) : (
+        <div key={`song-${turn.id}-${turn.draw}`} className={s.stageBody}>
+          <SongCard room={room} turn={turn} players={players} mine={mine} />
+          {turn.status === 'closed' ? (
+            <Result turn={turn} singer={singer} />
+          ) : (
+            <>
+              {mine && <SingerControls room={room} turn={turn} act={act} />}
+              {canVote && <VoteStars turn={turn} me={me} act={act} />}
+              {me && !mine && !canVote && <p className={s.note}>Llegaste con el turno empezado. Votas desde el siguiente.</p>}
+              {turn.status === 'rating' && <Countdown deadline={turn.deadline} offset={offset} />}
+              <Voters turn={turn} players={players} />
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }

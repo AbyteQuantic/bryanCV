@@ -20,9 +20,14 @@ function nextMove(room) {
   if (phase === 'finished') {
     return { label: 'Seguir jugando', action: pending.length ? 'resume' : 'nextRound' };
   }
+  if (turn?.status === 'ready') {
+    const isMine = room.me?.id === turn.playerId;
+    const singer = players.find((player) => player.id === turn.playerId);
+    return { label: isMine ? 'Girar la ruleta' : `Girar por ${singer?.name}`, isBackup: !isMine, action: 'spinSong', payload: { turnId: turn.id } };
+  }
   if (turn?.status === 'singing') return { label: 'Terminó de cantar', action: 'finishSinging', payload: { turnId: turn.id } };
   if (turn?.status === 'rating') return { label: 'Cerrar votación', action: 'closeVoting', payload: { turnId: turn.id } };
-  if (pending.length) return { label: 'Girar la ruleta', action: 'spin', payload: { previousTurnId: turn?.id ?? null } };
+  if (pending.length) return { label: 'Sortear quién canta', action: 'spin', payload: { previousTurnId: turn?.id ?? null } };
   return { label: `Empezar la ronda ${room.round + 1}`, action: 'nextRound' };
 }
 
@@ -78,6 +83,7 @@ export default function AdminBar({ room, act, links, notify, revealing }) {
   const move = nextMove(room);
   const { turn } = room;
   const singing = turn?.status === 'singing' && !revealing;
+  const canSkip = ['ready', 'singing'].includes(turn?.status) && !revealing;
   const between = room.phase === 'playing' && (!turn || turn.status === 'closed');
 
   const run = async (action, payload) => {
@@ -103,7 +109,7 @@ export default function AdminBar({ room, act, links, notify, revealing }) {
         {between && room.history.length > 0 && !room.pending.length && (
           <Button variant="quiet" busy={busy} onClick={() => run('finish')}>Ver podio</Button>
         )}
-        <Button busy={busy} disabled={move.disabled || revealing} onClick={() => run(move.action, move.payload)}>
+        <Button variant={move.isBackup && !revealing ? 'quiet' : 'primary'} busy={busy} disabled={move.disabled || revealing} onClick={() => run(move.action, move.payload)}>
           {revealing ? 'Girando' : move.label}
         </Button>
         <button type="button" className={s.iconButton} onClick={() => setOpen(true)} aria-label="Opciones del administrador">
@@ -115,9 +121,9 @@ export default function AdminBar({ room, act, links, notify, revealing }) {
         <ModeSwitch room={room} act={act} />
         <WordForm room={room} act={act} notify={notify} />
 
-        {singing && (
+        {canSkip && (
           <div className={s.sheetRow}>
-            <Button variant="quiet" busy={busy} onClick={() => runAndClose('changeSong', { turnId: turn.id })}>Cambiar canción</Button>
+            {singing && <Button variant="quiet" busy={busy} onClick={() => runAndClose('changeSong', { turnId: turn.id })}>Cambiar canción</Button>}
             <Button variant="quiet" busy={busy} onClick={() => runAndClose('skip', { turnId: turn.id })}>Saltar turno</Button>
           </div>
         )}

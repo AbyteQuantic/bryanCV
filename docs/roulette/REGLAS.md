@@ -1,7 +1,8 @@
 # Ruleta de karaoke: reglas del juego
 
 Reunión de amigos, 2 a 30 personas, cada una con su celular, en `/roulette`.
-El estado de la sala vive en Redis y los celulares lo consultan cada 2 a 4 segundos.
+El estado de la sala vive en Redis y los celulares lo consultan cada 1 a 4 segundos:
+cada segundo cuando alguien está por girar.
 El motor está en `src/lib/roulette/game.js`; sus pruebas y las de permisos, en `tests/roulette/`.
 
 ## Sala e inscripción
@@ -20,7 +21,9 @@ El motor está en `src/lib/roulette/game.js`; sus pruebas y las de permisos, en 
 
 ## Rondas y turnos
 
-7. En cada ronda cantan todos, una canción cada quien. El turno se sortea entre los que faltan.
+7. En cada ronda cantan todos, una canción cada quien. El administrador sortea quién canta entre los que
+   faltan. Después, esa persona gira la ruleta de canciones desde su celular; el administrador puede girar
+   por ella si no puede hacerlo. Todos ven las dos ruletas parar al mismo tiempo.
 8. Con 3 o más participantes, quien cerró una ronda no abre la siguiente.
 9. Saltar a alguien lo manda al final de la ronda. Si se le salta otra vez, no canta en esa ronda.
 10. Quien llega tarde queda al final de la ronda actual. Si ya no quedan turnos pendientes, entra en la siguiente.
@@ -36,14 +39,14 @@ El motor está en `src/lib/roulette/game.js`; sus pruebas y las de permisos, en 
       Quien escogió más canciones aporta más a la bolsa.
 13. Sale siempre una de las menos cantadas de la bolsa: por esa persona en modo personal, por cualquiera
     en global. Así no se repite ninguna hasta agotar la bolsa, y al agotarla vuelve a empezar.
-    Al reiniciar la bolsa, la última que se cantó no sale de primera.
+    La ruleta muestra solo las que pueden salir, hasta 12 a la vez. Al reiniciar la bolsa, la última que se cantó no sale de primera.
 14. Cada participante tiene un comodín por partida para cambiar su canción. El administrador puede
     cambiarla cuando haga falta. En ambos casos se borran los votos de ese turno, y la canción
     descartada no vuelve a salir en él si hay otra. Solo se puede antes de marcar que terminó de cantar.
 
 ## Votación y puntaje
 
-15. La votación se abre al salir la canción. Votan los inscritos en ese momento, menos quien canta.
+15. La votación se abre cuando quien canta gira y sale la canción. Votan los inscritos en ese momento, menos quien canta.
 16. Un voto de 1 a 5 estrellas por persona y turno. Se puede cambiar hasta el cierre.
 17. La votación no cierra mientras se canta. Cuando quien canta o el administrador marca que terminó,
     cierra al votar todos, a los 45 segundos o cuando el administrador la cierra.

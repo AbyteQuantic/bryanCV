@@ -15,6 +15,14 @@ function identify(room, headers) {
   return { isAdmin, playerId, canEnter: isAdmin || Boolean(playerId) || hasPass };
 }
 
+const CLIENT_VERSION = '2';
+
+function viewFor(room, identity, headers) {
+  const view = publicView(room, identity);
+  const isOldClient = headers['x-roulette-client'] !== CLIENT_VERSION;
+  return isOldClient && view.turn?.status === 'ready' ? { ...view, turn: null } : view;
+}
+
 function answer(room, headers) {
   const now = Date.now();
   const current = settle(room, now);
@@ -23,7 +31,7 @@ function answer(room, headers) {
   return {
     rev: [room.v, flags, identity.playerId ?? ''].join('.'),
     now,
-    room: identity.canEnter ? publicView(current, identity) : lockedView(current),
+    room: identity.canEnter ? viewFor(current, identity, headers) : lockedView(current),
   };
 }
 

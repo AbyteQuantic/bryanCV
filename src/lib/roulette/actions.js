@@ -21,8 +21,13 @@ const ACTIONS = {
   },
   wildcard: {
     who: 'player',
-    run: (room, { turnId }, { playerId, random }) =>
-      game.changeSong(room, { turnId, random, byPlayerId: playerId }),
+    run: (room, { turnId }, { playerId, now, random }) =>
+      game.changeSong(room, { turnId, now, random, byPlayerId: playerId }),
+  },
+  spinMySong: {
+    who: 'player',
+    run: (room, { turnId }, { playerId, now, random }) =>
+      game.spinSong(room, { turnId, now, random, byPlayerId: playerId }),
   },
   doneSinging: {
     who: 'player',
@@ -37,9 +42,13 @@ const ACTIONS = {
     run: (room, { previousTurnId }, { turnId, now, random }) =>
       game.spin(room, { previousTurnId, turnId, now, random }),
   },
+  spinSong: {
+    who: 'admin',
+    run: (room, { turnId }, { now, random }) => game.spinSong(room, { turnId, now, random }),
+  },
   changeSong: {
     who: 'admin',
-    run: (room, { turnId }, { random }) => game.changeSong(room, { turnId, random }),
+    run: (room, { turnId }, { now, random }) => game.changeSong(room, { turnId, now, random }),
   },
   skip: { who: 'admin', run: (room, { turnId }) => game.skipTurn(room, { turnId }) },
   finishSinging: {

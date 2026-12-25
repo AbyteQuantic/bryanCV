@@ -4,7 +4,7 @@ import { GameError } from './game.js';
 
 const KEY = (code) => `roulette:room:${code}`;
 const TTL_SECONDS = 7 * 24 * 60 * 60;
-const CACHE_MS = 900;
+const CACHE_MS = 400;
 const MISSING_MS = 5000;
 const CACHE_ENTRIES = 200;
 const MAX_ATTEMPTS = 20;

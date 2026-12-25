@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+const SPIN_MS = 1000;
 const FAST_MS = 2000;
 const SLOW_MS = 4000;
 const IDLE_MS = 10_000;
@@ -53,6 +54,11 @@ function takeTokensFromLink(code) {
   return found;
 }
 
+function paceFor({ phase, turn }) {
+  if (phase !== 'playing') return SLOW_MS;
+  return ['singing', 'rating'].includes(turn?.status) ? FAST_MS : SPIN_MS;
+}
+
 export function useRoom(code) {
   const [snapshot, setSnapshot] = useState({ status: 'loading', room: null, offset: 0 });
   const [toast, setToast] = useState(null);
@@ -71,6 +77,7 @@ export function useRoom(code) {
         ...options,
         headers: {
           'Content-Type': 'application/json',
+          'x-roulette-client': '2',
           ...(tokens.current.admin && { 'x-admin-token': tokens.current.admin }),
           ...(tokens.current.player && { 'x-player-token': tokens.current.player }),
           ...(tokens.current.pass && { 'x-room-pass': tokens.current.pass }),
@@ -84,10 +91,10 @@ export function useRoom(code) {
     latest.current = { v: 0, rev: '' };
     let timer;
     let stopped = false;
-    let playing = false;
+    let pace = SLOW_MS;
     let changedAt = Date.now();
     const waitMs = () => {
-      if (playing) return FAST_MS;
+      if (pace !== SLOW_MS) return pace;
       return Date.now() - changedAt > IDLE_AFTER_MS ? IDLE_MS : SLOW_MS;
     };
 
@@ -103,7 +110,7 @@ export function useRoom(code) {
         }
         if (response.status === 200) {
           const body = await response.json();
-          playing = body.room.phase === 'playing';
+          pace = paceFor(body.room);
           changedAt = Date.now();
           accept(body);
         } else if (response.status !== 204) {
