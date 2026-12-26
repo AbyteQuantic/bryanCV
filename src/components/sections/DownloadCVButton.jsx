@@ -1,3 +1,4 @@
+import { useRouter } from 'next/router';
 import { motion } from 'framer-motion';
 import { useLocale } from '@library/useLocale';
 import FadeInView from '@components/FadeInView';
@@ -21,6 +22,7 @@ const DownloadIcon = () => (
 );
 
 const DownloadCVButton = () => {
+  const { locale: routeLocale } = useRouter();
   const locale = useLocale();
   const isEs = locale === 'es';
 
@@ -41,13 +43,10 @@ const DownloadCVButton = () => {
             </p>
           </div>
 
-          <motion.button
-            onClick={() => {
-              sendEvent('cv_download');
-              import('@library/generateCV')
-                .then(({ generateCV }) => generateCV(isEs ? 'es' : 'en'))
-                .catch(() => window.location.reload());
-            }}
+          <motion.a
+            href={`/api/cv?lang=${routeLocale || 'en'}`}
+            download
+            onClick={() => sendEvent('cv_download')}
             style={s.button}
             whileHover={{
               scale: 1.02,
@@ -59,7 +58,7 @@ const DownloadCVButton = () => {
             <span>
               {isEs ? 'Descargar CV Completo' : 'Download Full Tech Resume'}
             </span>
-          </motion.button>
+          </motion.a>
         </div>
       </div>
     </FadeInView>
