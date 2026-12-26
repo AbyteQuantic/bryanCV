@@ -478,8 +478,4 @@ export function buildCV(lang = 'en', profile) {
   return doc;
 }
 
-export function generateCV(lang = 'en') {
-  buildCV(lang).save(`Brayan_Murcia_CV_${lang === 'es' ? 'ES' : 'EN'}.pdf`);
-}
-
 export { i18nData as cvFactBank };

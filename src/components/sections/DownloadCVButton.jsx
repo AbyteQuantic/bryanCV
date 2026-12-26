@@ -41,13 +41,10 @@ const DownloadCVButton = () => {
             </p>
           </div>
 
-          <motion.button
-            onClick={() => {
-              sendEvent('cv_download');
-              import('@library/generateCV')
-                .then(({ generateCV }) => generateCV(isEs ? 'es' : 'en'))
-                .catch(() => window.location.reload());
-            }}
+          <motion.a
+            href={`/api/cv?lang=${isEs ? 'es' : 'en'}`}
+            download
+            onClick={() => sendEvent('cv_download')}
             style={s.button}
             whileHover={{
               scale: 1.02,
@@ -59,7 +56,7 @@ const DownloadCVButton = () => {
             <span>
               {isEs ? 'Descargar CV Completo' : 'Download Full Tech Resume'}
             </span>
-          </motion.button>
+          </motion.a>
         </div>
       </div>
     </FadeInView>
