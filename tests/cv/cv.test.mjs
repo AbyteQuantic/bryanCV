@@ -40,6 +40,8 @@ test('falls back to English for an unknown language', () => {
 });
 
 test('rejects methods other than GET and HEAD', () => {
-  assert.equal(call('POST').code, 405);
+  const rejected = call('POST');
+  assert.equal(rejected.code, 405);
+  assert.equal(rejected.headers.allow, 'GET, HEAD');
   assert.equal(call('HEAD').code, 200);
 });

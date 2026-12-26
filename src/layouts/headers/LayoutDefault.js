@@ -63,7 +63,7 @@ const DefaultHeader = ({ extraClass }) => {
 
         <div className="mil-top-panel-btns">
             <a
-              href={`/api/cv?lang=${currentLocale || 'en'}`}
+              href={`/api/cv?lang=${locale || 'en'}`}
               download
               onClick={() => sendEvent('cv_download')}
               className="mil-cv-download"

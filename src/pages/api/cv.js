@@ -1,6 +1,6 @@
-import { buildCV } from '../../lib/generateCV.js';
+import { buildCV, cvFactBank } from '../../lib/generateCV.js';
 
-const LANGS = ['en', 'es'];
+const LANGS = Object.keys(cvFactBank);
 
 export default function handler(req, res) {
   if (req.method !== 'GET' && req.method !== 'HEAD') {

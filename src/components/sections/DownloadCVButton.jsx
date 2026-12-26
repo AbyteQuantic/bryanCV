@@ -1,3 +1,4 @@
+import { useRouter } from 'next/router';
 import { motion } from 'framer-motion';
 import { useLocale } from '@library/useLocale';
 import FadeInView from '@components/FadeInView';
@@ -21,6 +22,7 @@ const DownloadIcon = () => (
 );
 
 const DownloadCVButton = () => {
+  const { locale: routeLocale } = useRouter();
   const locale = useLocale();
   const isEs = locale === 'es';
 
@@ -42,7 +44,7 @@ const DownloadCVButton = () => {
           </div>
 
           <motion.a
-            href={`/api/cv?lang=${isEs ? 'es' : 'en'}`}
+            href={`/api/cv?lang=${routeLocale || 'en'}`}
             download
             onClick={() => sendEvent('cv_download')}
             style={s.button}
