@@ -2,6 +2,9 @@ import { GameError, LIMITS, MODES } from './game.js';
 
 export const AVATARS = ['🎤', '🦜', '🔥', '🐯', '🌵', '👑', '🦄', '🍍', '🎸', '🐙', '⚡', '🪩', '🦩', '🍹', '😎', '🎺'];
 
+export const MAX_SEARCH = 60;
+export const TEXT_LIMITS = { name: 80, title: 140, artist: 140 };
+
 export const ART_HOST = /^https:\/\/[a-z0-9-]+\.mzstatic\.com\/[\w./%~-]+$/;
 
 const bad = (message) => {
@@ -64,13 +67,13 @@ function cleanList(list, label, cleanItem, max = LIMITS.picks) {
 const cleanId = (value) => cleanText(value, { label: 'Identificador', max: 90 });
 const cleanNamed = (label) => (item) => ({
   id: cleanId(item?.id),
-  name: cleanText(item?.name, { label, max: 80 }),
+  name: cleanText(item?.name, { label, max: TEXT_LIMITS.name }),
 });
 
 const cleanSong = (item) => ({
   id: cleanId(item?.id),
-  title: cleanText(item?.title, { label: 'Canción', max: 140 }),
-  artist: item?.artist ? cleanText(item.artist, { label: 'Artista', max: 140 }) : '',
+  title: cleanText(item?.title, { label: 'Canción', max: TEXT_LIMITS.title }),
+  artist: item?.artist ? cleanText(item.artist, { label: 'Artista', max: TEXT_LIMITS.artist }) : '',
   art: typeof item?.art === 'string' && item.art.length < 400 && ART_HOST.test(item.art) ? item.art : null,
 });
 

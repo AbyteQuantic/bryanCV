@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, Plus, Search } from 'lucide-react';
+import { MAX_SEARCH } from '@library/roulette/validation';
 import PickedList from './PickedList';
 import { ArtistPhoto, GenreTile, SongLine } from './art';
 import s from './roulette.module.scss';
@@ -28,7 +29,7 @@ function Choice({ kind, item, note }) {
   );
 }
 
-export default function PickStep({ kind, min, max = min, picked, onChange, search, suggest, placeholder, suggestTitle, makeCustom, noteFor }) {
+export default function PickStep({ kind, min, max = min, picked, onChange, search, suggest, placeholder, suggestTitle, makeCustom, noteFor, summary = '', children }) {
   const [term, setTerm] = useState('');
   const [found, setFound] = useState({ state: 'idle', items: [] });
   const [ideas, setIdeas] = useState([]);
@@ -81,6 +82,11 @@ export default function PickStep({ kind, min, max = min, picked, onChange, searc
   };
 
   const searching = query.length >= 2;
+  const notes = [
+    picked.length >= max && 'Quita una si quieres cambiarla',
+    picked.length < min && `Mínimo ${min}`,
+    summary,
+  ].filter(Boolean);
   const items = searching ? found.items : ideas;
   const custom = makeCustom && searching && ['ready', 'failed'].includes(found.state) ? makeCustom(customId(query), query) : null;
 
@@ -90,15 +96,17 @@ export default function PickStep({ kind, min, max = min, picked, onChange, searc
       {max > min && (
         <p className={s.count} role="status">
           <strong>{picked.length} de {max}</strong>
-          {picked.length >= max ? '. Quita una si quieres cambiarla.' : picked.length < min ? `. Mínimo ${min}.` : ''}
+          {notes.length > 0 && `. ${notes.join('. ')}.`}
         </p>
       )}
+      {children}
 
       <label className={s.search}>
         <Search aria-hidden="true" />
         <input
           ref={input}
           type="search"
+          maxLength={MAX_SEARCH}
           value={term}
           onChange={(event) => setTerm(event.target.value)}
           placeholder={placeholder}

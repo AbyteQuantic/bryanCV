@@ -1,8 +1,10 @@
 import { runQuery } from '@library/roulette/apple';
+import { MAX_SEARCH } from '@library/roulette/validation';
 
+const NAME_RULE = new RegExp(`^.{2,${MAX_SEARCH}}$`, 'u');
 const VALUE_RULES = {
-  artist: /^.{2,60}$/u,
-  song: /^.{2,60}$/u,
+  artist: NAME_RULE,
+  song: NAME_RULE,
   artistSongs: /^\d{1,15}$/,
   genreArtists: /^(?:\d{1,15}|co-[a-z-]{2,30})$/,
 };

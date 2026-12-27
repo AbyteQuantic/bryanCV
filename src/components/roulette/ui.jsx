@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Minus, Plus, Star, X } from 'lucide-react';
@@ -33,14 +33,14 @@ export function ConfirmButton({ onConfirm, question, children, ...props }) {
   );
 }
 
-export function Stepper({ value, min, max, onChange, label }) {
+export function Stepper({ value, min, max, onChange, label, unit = 'un cupo' }) {
   return (
     <div className={s.stepper} role="group" aria-label={label}>
-      <button type="button" onClick={() => onChange(value - 1)} disabled={value <= min} aria-label="Quitar un cupo">
+      <button type="button" onClick={() => onChange(value - 1)} disabled={value <= min} aria-label={`Quitar ${unit}`}>
         <Minus />
       </button>
       <output aria-live="polite">{value}</output>
-      <button type="button" onClick={() => onChange(value + 1)} disabled={value >= max} aria-label="Agregar un cupo">
+      <button type="button" onClick={() => onChange(value + 1)} disabled={value >= max} aria-label={`Agregar ${unit}`}>
         <Plus />
       </button>
     </div>
@@ -64,7 +64,14 @@ export function Stars({ value, size = 18 }) {
 
 export function Sheet({ open, onClose, title, children }) {
   const [host, setHost] = useState(null);
+  const panel = useRef(null);
   useEffect(() => setHost(document.getElementById('roulette-layer')), []);
+  useEffect(() => {
+    if (!open) return undefined;
+    const opener = document.activeElement;
+    panel.current?.focus();
+    return () => opener?.focus?.();
+  }, [open]);
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (event) => event.key === 'Escape' && onClose();
@@ -82,6 +89,8 @@ export function Sheet({ open, onClose, title, children }) {
       {open && (
         <motion.div className={s.backdrop} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
           <motion.section
+            ref={panel}
+            tabIndex={-1}
             className={s.sheet}
             role="dialog"
             aria-modal="true"
