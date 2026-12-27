@@ -12,8 +12,10 @@ const FAILED = {
   songs: 'No llegaron las canciones. Intenta otra vez o búscalas por nombre.',
 };
 
-const shortMessage = (found, count) =>
-  found ? `Solo encontramos ${found} de ${count}. Escoge las demás por nombre.` : 'No encontramos más. Escógelas por nombre.';
+const shortMessage = (found, count, hasFailed) => {
+  if (hasFailed) return `El buscador falló y solo llegaron ${found} de ${count}. Intenta otra vez.`;
+  return found ? `Solo encontramos ${found} de ${count}. Puedes buscar más por nombre.` : 'No encontramos más. Búscalas por nombre.';
+};
 
 function useRandomFill({ kind, draft, isUsable = () => true, onFill }) {
   const [busy, setBusy] = useState(false);
@@ -30,10 +32,10 @@ function useRandomFill({ kind, draft, isUsable = () => true, onFill }) {
     try {
       const kept = options.replace ? draft[kind].filter((item) => !draft.lucky[kind].includes(item.id)) : draft[kind];
       const usable = (pool) => drawRandom(pool.filter(isUsable), count, { kept }).length;
-      const pool = await gatherPool(randomSources[kind](draft), (found) => usable(found) >= count, controller.signal);
-      const found = usable(pool);
-      if (found) onFill(pool.filter(isUsable), { count, ...options });
-      if (found < count) setMessage(shortMessage(found, count));
+      const { items, hasFailed } = await gatherPool(randomSources[kind](draft), (found) => usable(found) >= count, controller.signal);
+      const found = usable(items);
+      if (found) onFill(items.filter(isUsable), { count, ...options });
+      if (found < count) setMessage(shortMessage(found, count, hasFailed));
       return found > 0;
     } catch {
       if (!controller.signal.aborted) setMessage(FAILED[kind]);
@@ -57,19 +59,21 @@ function SongPlan({ mine, lucky, saved, busy, message, onConfirm }) {
   const total = plan.lucky + plan.own;
   return (
     <>
-      <div className={s.planRow}>
-        <span>
-          <strong>Al azar</strong>
-          <small>Según tus bandas</small>
-        </span>
-        <Stepper value={plan.lucky} {...limits.lucky} onChange={(value) => setPlan({ ...plan, lucky: value })} label="Canciones al azar" unit="una canción al azar" />
-      </div>
-      <div className={s.planRow}>
-        <span>
-          <strong>Escojo yo</strong>
-          <small>{mine ? `Ya escogiste ${mine}` : 'Las buscas después'}</small>
-        </span>
-        <Stepper value={plan.own} {...limits.own} onChange={(value) => setPlan({ ...plan, own: value })} label="Canciones que escojo yo" unit="una canción que escojo yo" />
+      <div className={s.plan}>
+        <div className={s.planRow}>
+          <span>
+            <strong>Al azar</strong>
+            <small>De tus bandas o populares</small>
+          </span>
+          <Stepper value={plan.lucky} {...limits.lucky} onChange={(value) => setPlan({ ...plan, lucky: value })} label="Canciones al azar" unit="una canción al azar" />
+        </div>
+        <div className={s.planRow}>
+          <span>
+            <strong>Escojo yo</strong>
+            <small>{mine ? `Ya escogiste ${mine}` : 'Las buscas después'}</small>
+          </span>
+          <Stepper value={plan.own} {...limits.own} onChange={(value) => setPlan({ ...plan, own: value })} label="Canciones que escojo yo" unit="una canción que escojo yo" />
+        </div>
       </div>
       <p className={s.planTotal} role="status">
         <strong>{total} canciones en total.</strong>{' '}
@@ -77,14 +81,15 @@ function SongPlan({ mine, lucky, saved, busy, message, onConfirm }) {
         {lucky > 0 && ' Cambian solo las del azar; las tuyas se quedan.'}
       </p>
       {message && <p className={s.randomError} role="alert">{message}</p>}
-      <Button busy={busy} onClick={() => onConfirm(plan)}>{busy ? 'Buscando canciones' : `Poner ${plan.lucky} al azar`}</Button>
+      <Button aria-busy={busy} onClick={() => !busy && onConfirm(plan)}>{busy ? 'Buscando canciones' : `Poner ${plan.lucky} al azar`}</Button>
     </>
   );
 }
 
-const pickLabel = (picked, missing, lucky) => {
-  if (missing > 0) return `${picked ? 'Completar' : 'Escoger'} ${missing} al azar`;
-  return lucky === 1 ? 'Cambiar la del azar' : `Cambiar las ${lucky} del azar`;
+const pickLabel = (picked, missing) => `${picked ? 'Completar' : 'Escoger'} ${missing} al azar`;
+const changeLabel = (kind, lucky) => {
+  if (lucky === 1) return kind === 'genres' ? 'Cambiar el del azar' : 'Cambiar la del azar';
+  return `Cambiar ${kind === 'genres' ? 'los' : 'las'} ${lucky} del azar`;
 };
 
 export default function RandomPicks({ kind, draft, max, isUsable, onFill }) {
@@ -105,12 +110,13 @@ export default function RandomPicks({ kind, draft, max, isUsable, onFill }) {
     cancel();
     setIsOpen(false);
   };
-  const songsLabel = lucky ? 'Cambiar las del azar' : 'Agregar canciones al azar';
+  const pending = isSongs ? 'Agregar canciones al azar' : pickLabel(picked, missing);
+  const label = (isSongs ? lucky : !missing) ? changeLabel(kind, lucky) : pending;
 
   return (
     <div className={s.randomPicks}>
-      <Button variant="quiet" busy={busy} onClick={start}>
-        <Dices aria-hidden="true" /> {busy ? 'Buscando' : isSongs ? songsLabel : pickLabel(picked, missing, lucky)}
+      <Button variant="quiet" aria-busy={busy} onClick={() => !busy && start()}>
+        <Dices aria-hidden="true" /> {busy ? 'Buscando' : label}
       </Button>
       {!isOpen && message && <p className={s.randomError} role="alert">{message}</p>}
       {isSongs && (

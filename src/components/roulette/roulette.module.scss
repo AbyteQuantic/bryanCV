@@ -564,6 +564,7 @@ button[aria-pressed='true'] > .mark { background: var(--sun); color: var(--ink);
   overflow-y: auto;
   overscroll-behavior: contain;
   border-radius: 18px 18px 0 0;
+  outline: none !important;
   background: #17191b;
 
   header { display: flex; align-items: center; justify-content: space-between; }
@@ -606,10 +607,9 @@ button[aria-pressed='true'] > .mark { background: var(--sun); color: var(--ink);
 .hint { font-size: 15px; color: var(--soft); }
 .card .field small { font-weight: 400; }
 
-/* ── Random picks ── */
-
 .randomPicks { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .shell .randomPicks .button { min-height: 48px; padding: 8px 18px; line-height: 1.2; svg { flex: none; color: var(--sun); } }
+.plan { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .planRow {
   display: flex;
   align-items: center;
@@ -622,6 +622,11 @@ button[aria-pressed='true'] > .mark { background: var(--sun); color: var(--ink);
   > span { min-width: 0; display: grid; line-height: 1.25; }
   .stepper { flex: none; }
   .stepper output { min-width: 36px; font-variant-numeric: tabular-nums; }
+}
+@media (max-height: 480px) and (min-width: 600px) {
+  .sheet:has(.plan) { max-width: 680px; gap: 12px; padding-block: 12px; }
+  .plan { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shell .plan ~ .planTotal { min-height: 0; }
 }
 .planTotal { min-height: 50px; color: var(--soft); strong { color: var(--cream); } }
 .shell .randomError { color: var(--sun); font-weight: 600; text-align: center; }

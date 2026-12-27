@@ -11,7 +11,7 @@ El motor está en `src/lib/roulette/game.js`; sus pruebas y las de permisos, en 
 2. Comparte un link por WhatsApp o muestra el código QR, que lleva al mismo link. Cada persona escoge
    3 géneros, 3 bandas y de 3 a 15 canciones. Los géneros sugieren bandas y las bandas sugieren canciones; en el sorteo solo entran las canciones.
    Si quiere, llena cada paso al azar. En canciones decide cuántas van al azar y cuántas escoge, entre 3 y 15 en total.
-   Volver a mezclar cambia solo las del azar, y no salen las que ya no puede cantar.
+   Volver a mezclar cambia solo las del azar; si llegan menos, se conservan algunas de las anteriores. Las que quita y vuelve a escoger son suyas, y no salen las que ya no puede cantar.
 3. La inscripción cuenta cuando está completa. Solo entonces ocupa cupo, entra a los turnos y vota.
 4. El administrador también puede inscribirse; ocupa un cupo.
 5. Para entrar o mirar hace falta la palabra de la reunión. El administrador la define al crear la sala y

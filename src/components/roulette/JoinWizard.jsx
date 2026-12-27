@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft } from 'lucide-react';
 import { LIMITS } from '@library/roulette/game';
-import { fillAtRandom, luckyIn } from '@library/roulette/random';
+import { fillAtRandom, luckyIn, pickByHand } from '@library/roulette/random';
 import { AVATARS } from '@library/roulette/validation';
 import { Backdrop } from './art';
 import { useSongNotes } from './Lobby';
@@ -42,7 +42,7 @@ const songSummary = (draft) => {
   const left = Math.min(LIMITS.maxSongs - draft.songs.length, (draft.plan?.own ?? 0) - own);
   const counts = own ? `${lucky} al azar y ${own} ${own === 1 ? 'tuya' : 'tuyas'}` : `${lucky} al azar`;
   if (left <= 0) return counts;
-  return `${counts}. ${left === 1 ? 'Te falta 1' : `Te faltan ${left}`} por escoger`;
+  return `${counts}. Puedes escoger ${left} más`;
 };
 
 const draftKey = (code) => `roulette:${code}:draft`;
@@ -91,6 +91,7 @@ export default function JoinWizard({ room, act, notify, notice, onDone, onCancel
     saveDraft(room.code, next);
   };
 
+  const pickFor = (kind, list) => change((now) => pickByHand(now, kind, list));
   const randomFor = (kind, max = LIMITS.picks) => (
     <RandomPicks
       kind={kind}
@@ -214,17 +215,17 @@ export default function JoinWizard({ room, act, notify, notice, onDone, onCancel
             </>
           )}
           {current === 'genres' && (
-            <PickStep kind="genres" min={LIMITS.picks} picked={draft.genres} onChange={(list) => change({ genres: list })} search={searchGenres} suggest={suggestGenres} placeholder="Busca un género" suggestTitle="Los que más suenan">
+            <PickStep kind="genres" min={LIMITS.picks} picked={draft.genres} onChange={(list) => pickFor('genres', list)} search={searchGenres} suggest={suggestGenres} placeholder="Busca un género" suggestTitle="Los que más suenan">
               {randomFor('genres')}
             </PickStep>
           )}
           {current === 'artists' && (
-            <PickStep kind="artists" min={LIMITS.picks} picked={draft.artists} onChange={(list) => change({ artists: list })} search={findArtists} suggest={artistIdeas} placeholder="Busca una banda o cantante" suggestTitle="Por tus géneros" makeCustom={customArtist}>
+            <PickStep kind="artists" min={LIMITS.picks} picked={draft.artists} onChange={(list) => pickFor('artists', list)} search={findArtists} suggest={artistIdeas} placeholder="Busca una banda o cantante" suggestTitle="Por tus géneros" makeCustom={customArtist}>
               {randomFor('artists')}
             </PickStep>
           )}
           {current === 'songs' && (
-            <PickStep kind="songs" min={LIMITS.picks} max={LIMITS.maxSongs} picked={draft.songs} onChange={(list) => change({ songs: list })} search={findSongs} suggest={songIdeas} placeholder="Busca una canción" suggestTitle="De tus bandas" makeCustom={customSong} noteFor={noteFor} summary={songSummary(draft)}>
+            <PickStep kind="songs" min={LIMITS.picks} max={LIMITS.maxSongs} picked={draft.songs} onChange={(list) => pickFor('songs', list)} search={findSongs} suggest={songIdeas} placeholder="Busca una canción" suggestTitle="De tus bandas" makeCustom={customSong} noteFor={noteFor} summary={songSummary(draft)}>
               {randomFor('songs', LIMITS.maxSongs)}
             </PickStep>
           )}

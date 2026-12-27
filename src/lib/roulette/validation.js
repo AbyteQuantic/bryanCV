@@ -2,6 +2,7 @@ import { GameError, LIMITS, MODES } from './game.js';
 
 export const AVATARS = ['🎤', '🦜', '🔥', '🐯', '🌵', '👑', '🦄', '🍍', '🎸', '🐙', '⚡', '🪩', '🦩', '🍹', '😎', '🎺'];
 
+export const MAX_SEARCH = 60;
 export const TEXT_LIMITS = { name: 80, title: 140, artist: 140 };
 
 export const ART_HOST = /^https:\/\/[a-z0-9-]+\.mzstatic\.com\/[\w./%~-]+$/;

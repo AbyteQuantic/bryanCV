@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, Plus, Search } from 'lucide-react';
+import { MAX_SEARCH } from '@library/roulette/validation';
 import PickedList from './PickedList';
 import { ArtistPhoto, GenreTile, SongLine } from './art';
 import s from './roulette.module.scss';
 
 const DEBOUNCE_MS = 350;
-const MAX_TERM = 60;
 
 const customId = (text) => `custom:${text.toLowerCase().replace(/\s+/g, '-').slice(0, 60)}`;
 
@@ -106,7 +106,7 @@ export default function PickStep({ kind, min, max = min, picked, onChange, searc
         <input
           ref={input}
           type="search"
-          maxLength={MAX_TERM}
+          maxLength={MAX_SEARCH}
           value={term}
           onChange={(event) => setTerm(event.target.value)}
           placeholder={placeholder}
