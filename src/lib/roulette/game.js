@@ -27,7 +27,7 @@ const pick = (list, random) => list[Math.floor(random() * list.length)];
 
 const plain = (text) =>
   (text ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
-const songKey = (song) => `${plain(song.title)}|${plain(song.artist)}`;
+export const songKey = (song) => `${plain(song.title)}|${plain(song.artist)}`;
 
 export function songLedger(history, playerId) {
   const times = new Map();

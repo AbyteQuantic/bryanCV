@@ -1,18 +1,21 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft } from 'lucide-react';
 import { LIMITS } from '@library/roulette/game';
+import { fillAtRandom, luckyIn } from '@library/roulette/random';
 import { AVATARS } from '@library/roulette/validation';
 import { Backdrop } from './art';
 import { useSongNotes } from './Lobby';
 import PickStep from './PickStep';
 import { PhoneField } from './PhoneField';
+import RandomPicks from './RandomPicks';
 import { Button } from './ui';
 import { readPhone, savePhone } from './useRoom';
 import { popularGenres, searchGenres, searchMusic, suggestArtists, suggestSongs } from './music';
 import s from './roulette.module.scss';
 
-const EMPTY = { phone: '', name: '', avatar: AVATARS[0], genres: [], artists: [], songs: [] };
+const NO_LUCK = { lucky: { genres: [], artists: [], songs: [] }, plan: null };
+const EMPTY = { phone: '', name: '', avatar: AVATARS[0], genres: [], artists: [], songs: [], ...NO_LUCK };
 const STEPS = ['phone', 'name', 'genres', 'artists', 'songs'];
 const FIRST_PICK = STEPS.indexOf('genres');
 const SONGS = STEPS.indexOf('songs');
@@ -28,6 +31,18 @@ const firstUnfinished = (draft) => {
   if (!draft.name.trim()) return 1;
   const index = STEPS.findIndex((id, i) => i >= FIRST_PICK && draft[id].length < LIMITS.picks);
   return index === -1 ? STEPS.length - 1 : index;
+};
+
+const forServer = ({ phone, name, avatar, genres, artists, songs }) => ({ phone, name, avatar, genres, artists, songs });
+
+const songSummary = (draft) => {
+  const lucky = luckyIn(draft, 'songs').length;
+  if (!lucky) return '';
+  const own = draft.songs.length - lucky;
+  const left = Math.min(LIMITS.maxSongs - draft.songs.length, (draft.plan?.own ?? 0) - own);
+  const counts = own ? `${lucky} al azar y ${own} ${own === 1 ? 'tuya' : 'tuyas'}` : `${lucky} al azar`;
+  if (left <= 0) return counts;
+  return `${counts}. ${left === 1 ? 'Te falta 1' : `Te faltan ${left}`} por escoger`;
 };
 
 const draftKey = (code) => `roulette:${code}:draft`;
@@ -54,6 +69,7 @@ export default function JoinWizard({ room, act, notify, notice, onDone, onCancel
   });
   const noteFor = useSongNotes(room);
   const [draft, setDraft] = useState(() => (editing ? { ...EMPTY, ...editing } : EMPTY));
+  const latest = useRef(draft);
   const [step, setStep] = useState(firstStep);
   const [busy, setBusy] = useState(false);
 
@@ -61,6 +77,7 @@ export default function JoinWizard({ room, act, notify, notice, onDone, onCancel
     const saved = !editing && readDraft(room.code);
     if (editing) return;
     const restored = { ...EMPTY, ...saved, phone: saved?.phone || readPhone() };
+    latest.current = restored;
     setDraft(restored);
     const isComplete = STEPS.slice(FIRST_PICK).every((id) => restored[id].length >= LIMITS.picks);
     setStep(saved?.phone && !isComplete ? firstUnfinished(restored) : 0);
@@ -68,10 +85,21 @@ export default function JoinWizard({ room, act, notify, notice, onDone, onCancel
   }, []);
 
   const change = (patch) => {
-    const next = { ...draft, ...patch };
+    const next = { ...latest.current, ...(typeof patch === 'function' ? patch(latest.current) : patch) };
+    latest.current = next;
     setDraft(next);
     saveDraft(room.code, next);
   };
+
+  const randomFor = (kind, max = LIMITS.picks) => (
+    <RandomPicks
+      kind={kind}
+      draft={draft}
+      max={max}
+      isUsable={kind === 'songs' ? (song) => !noteFor(song) : undefined}
+      onFill={(pool, { plan, ...options }) => change((now) => ({ ...fillAtRandom(now, kind, pool, { ...options, max }), ...(plan && { plan }) }))}
+    />
+  );
 
   const { genres, artists } = draft;
   const artistIdeas = useCallback((signal) => suggestArtists(genres, signal), [genres]);
@@ -99,7 +127,7 @@ export default function JoinWizard({ room, act, notify, notice, onDone, onCancel
       setStep(draft.name.trim() ? firstUnfinished(draft) : 1);
       return;
     }
-    const known = { ...draft, ...answer.profile };
+    const known = { ...draft, ...NO_LUCK, ...answer.profile };
     change(known);
     setStep(firstUnfinished(known));
     notify(`Hola otra vez, ${answer.profile.name}. Revisa tus canciones`);
@@ -118,7 +146,7 @@ export default function JoinWizard({ room, act, notify, notice, onDone, onCancel
       return;
     }
     setBusy(true);
-    const done = await act(editing ? 'updatePicks' : 'join', draft);
+    const done = await act(editing ? 'updatePicks' : 'join', forServer(draft));
     setBusy(false);
     if (done) onDone();
   };
@@ -186,13 +214,19 @@ export default function JoinWizard({ room, act, notify, notice, onDone, onCancel
             </>
           )}
           {current === 'genres' && (
-            <PickStep kind="genres" min={LIMITS.picks} picked={draft.genres} onChange={(list) => change({ genres: list })} search={searchGenres} suggest={suggestGenres} placeholder="Busca un género" suggestTitle="Los que más suenan" />
+            <PickStep kind="genres" min={LIMITS.picks} picked={draft.genres} onChange={(list) => change({ genres: list })} search={searchGenres} suggest={suggestGenres} placeholder="Busca un género" suggestTitle="Los que más suenan">
+              {randomFor('genres')}
+            </PickStep>
           )}
           {current === 'artists' && (
-            <PickStep kind="artists" min={LIMITS.picks} picked={draft.artists} onChange={(list) => change({ artists: list })} search={findArtists} suggest={artistIdeas} placeholder="Busca una banda o cantante" suggestTitle="Por tus géneros" makeCustom={customArtist} />
+            <PickStep kind="artists" min={LIMITS.picks} picked={draft.artists} onChange={(list) => change({ artists: list })} search={findArtists} suggest={artistIdeas} placeholder="Busca una banda o cantante" suggestTitle="Por tus géneros" makeCustom={customArtist}>
+              {randomFor('artists')}
+            </PickStep>
           )}
           {current === 'songs' && (
-            <PickStep kind="songs" min={LIMITS.picks} max={LIMITS.maxSongs} picked={draft.songs} onChange={(list) => change({ songs: list })} search={findSongs} suggest={songIdeas} placeholder="Busca una canción" suggestTitle="De tus bandas" makeCustom={customSong} noteFor={noteFor} />
+            <PickStep kind="songs" min={LIMITS.picks} max={LIMITS.maxSongs} picked={draft.songs} onChange={(list) => change({ songs: list })} search={findSongs} suggest={songIdeas} placeholder="Busca una canción" suggestTitle="De tus bandas" makeCustom={customSong} noteFor={noteFor} summary={songSummary(draft)}>
+              {randomFor('songs', LIMITS.maxSongs)}
+            </PickStep>
           )}
         </motion.div>
       </AnimatePresence>

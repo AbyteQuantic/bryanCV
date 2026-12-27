@@ -33,14 +33,14 @@ export function ConfirmButton({ onConfirm, question, children, ...props }) {
   );
 }
 
-export function Stepper({ value, min, max, onChange, label }) {
+export function Stepper({ value, min, max, onChange, label, unit = 'un cupo' }) {
   return (
     <div className={s.stepper} role="group" aria-label={label}>
-      <button type="button" onClick={() => onChange(value - 1)} disabled={value <= min} aria-label="Quitar un cupo">
+      <button type="button" onClick={() => onChange(value - 1)} disabled={value <= min} aria-label={`Quitar ${unit}`}>
         <Minus />
       </button>
       <output aria-live="polite">{value}</output>
-      <button type="button" onClick={() => onChange(value + 1)} disabled={value >= max} aria-label="Agregar un cupo">
+      <button type="button" onClick={() => onChange(value + 1)} disabled={value >= max} aria-label={`Agregar ${unit}`}>
         <Plus />
       </button>
     </div>
